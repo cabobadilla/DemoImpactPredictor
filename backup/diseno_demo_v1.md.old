@@ -1,0 +1,776 @@
+# Diseño de Demo — Identificación de Impacto de Cambios de Diseño
+
+**Destinatario:** agente implementador
+**Entregable:** aplicación Streamlit ejecutable, con corpus propio, lista para presentar
+**Esfuerzo estimado:** 1–2 días
+
+---
+
+## 1. Contexto
+
+Un proyecto minero de gran escala se encuentra en fase de Diseño de Alto Nivel. El diseño de la solución produce miles de documentos técnicos: criterios de diseño, especificaciones, memorias de cálculo, planos, datasheets y cubicaciones. Cada documento pertenece a un bloque constructivo (la nueva concentradora, el manejo de aguas, la subestación) y a una especialidad (estructuras, civil, geotecnia, piping, eléctrica).
+
+Durante esta fase aparecen cambios de diseño de forma continua y por causas diversas: una norma técnica que se actualiza, una campaña geotécnica que entrega valores distintos a los supuestos, un equipo adjudicado con cargas mayores a las especificadas, un criterio del dueño que se modifica. En FEL2 esto es normal y se seguirán acumulando.
+
+Cada cambio obliga a responder una pregunta con consecuencias contractuales y de plazo:
+
+> **¿Qué documentos del diseño quedan afectados por este cambio, y qué tan seguro estoy de no haber omitido ninguno?**
+
+Hoy esa pregunta la responde un experto de diseño por contrato, apoyándose en su conocimiento del proyecto y en búsquedas sobre el repositorio documental. El método tiene tres puntos ciegos estructurales:
+
+**El impacto se hereda, no se menciona.** Un plano de fundaciones no contiene la palabra "sísmico": solo referencia la memoria de cálculo que sí usa el coeficiente sísmico. Una cubicación de acero contiene únicamente cantidades. Ambos están plenamente impactados y ninguna búsqueda textual los encuentra.
+
+**El impacto se propaga entre especialidades.** Un cambio en estructuras arrastra a civil, que arrastra a soportería de piping, que arrastra a canalizaciones eléctricas. Esas cadenas son conocidas por los especialistas pero rara vez están escritas, y es en la segunda y tercera ola donde vive el impacto en CAPEX y plazo.
+
+**El impacto cruza contratos.** Hay varios contratos de diseño en paralelo, cada uno con su experto. Cuando el cambio nace en el contrato A y su segunda ola cae en documentos del contrato B, nadie tiene visibilidad ni mandato sobre esa frontera. Ese es el impacto que reaparece en construcción.
+
+Esta demo existe para mostrar que esos tres puntos ciegos son resolubles.
+
+---
+
+## 2. Objetivo de la demo
+
+> **Demostrar que un ajuste de diseño introducido sobre una base de documentos se identifica de forma completa y trazable, incluyendo los documentos donde el impacto no es evidente.**
+
+### 2.1 Los cuatro mensajes
+
+| # | Mensaje | Cómo se demuestra en pantalla |
+|---|---|---|
+| **M1** | La búsqueda no basta: el impacto heredado es invisible al texto | Comparador de métodos sobre el mismo cambio: 33% vs 50% vs 100% de recall |
+| **M2** | El impacto cruza contratos, y ahí es donde hoy se pierde | 3 documentos impactados pertenecen a un contrato que el experto no declaró en su alcance |
+| **M3** | Cada conclusión es auditable | Por documento: regla aplicada, ruta de propagación y evidencia citada |
+| **M4** | El mecanismo es general, no un detector de un tipo de cambio | Un segundo cambio de gatillo distinto corre sobre el mismo motor, sin tocar código, y produce un conjunto de impacto claramente distinto |
+
+### 2.2 Qué construye la demo
+
+Un pipeline completo y ejecutable, en siete pasos:
+
+```
+Paso 1  Corpus documental sintético (16 documentos + registro + ground truth)
+Paso 2  Declaración de los cambios a evaluar
+Paso 3  Diccionario de parámetros y catálogo de reglas
+Paso 4  Extracción estructurada y construcción del grafo
+Paso 5  Motor de identificación de impacto
+Paso 6  Métodos de comparación (búsqueda por palabra clave y semántica)
+Paso 7  Interfaz Streamlit
+```
+
+---
+
+## 3. Paso 1 — Construcción del corpus documental
+
+Este es el primer paso de la implementación y el que determina si la demo prueba algo o no. Un corpus donde todos los documentos impactados mencionan el parámetro afectado convierte la demo en una demostración de `grep`.
+
+### 3.1 Dimensiones
+
+| Dimensión | Valor |
+|---|---|
+| Documentos | **16** |
+| Área principal | `3400` — Flotación |
+| Áreas secundarias | `3500` — Espesadores (distractor) · `0000` — transversal |
+| Contratos | `C-01` — Civil, Estructuras, Geotecnia · `C-02` — Piping, Eléctrica, Mecánica, Procesos |
+| Especialidades | EST, CIV, GEO, PIP, MEC, PRO, AMB |
+| Tipos de documento | CRD, ESP, MCA, PLA, MTO, DTS, FIL |
+| Formato | Markdown (`.md`) |
+
+Dieciséis documentos son suficientes para formar una cadena de gobernanza de cuatro niveles con ramificación entre especialidades y contratos, y pocos como para que cualquier resultado inesperado se pueda inspeccionar a mano en la presentación misma.
+
+El formato Markdown mantiene la estructura, nomenclatura y contenido técnico de un documento real, sin introducir en el camino crítico el parsing de PDF ni el OCR. Anunciarlo al presentar.
+
+### 3.2 Nomenclatura de archivos
+
+```
+PRJ-AAAA-DIS-TIP-NNNN_RevX.md
+
+PRJ   fijo — código de proyecto
+AAAA  área:          3400 | 3500 | 0000
+DIS   especialidad:  EST | CIV | GEO | PIP | MEC | PRO | AMB
+TIP   tipo:          CRD | ESP | MCA | PLA | MTO | DTS | FIL
+NNNN  secuencial
+Rev   A | B
+```
+
+Ejemplo: `PRJ-3400-EST-MCA-0042_RevA.md`
+
+### 3.3 Plantilla de documento
+
+Todos los documentos siguen esta estructura. Las secciones 3 y 4 son las que lee el extractor y deben ser técnicamente verosímiles; las demás pueden ser breves pero no genéricas.
+
+```markdown
+# [Título]
+
+| Campo | Valor |
+|---|---|
+| Número | PRJ-3400-EST-MCA-0042 |
+| Revisión | A |
+| Área | 3400 — Flotación |
+| Especialidad | EST — Estructuras |
+| Contrato | C-01 |
+| Fecha | 2025-11-14 |
+
+## 1. Registro de revisiones
+| Rev | Fecha | Descripción | Autor |
+|---|---|---|---|
+| A | 2025-11-14 | Emisión para revisión | — |
+
+## 2. Objeto y alcance
+[2–3 párrafos]
+
+## 3. Documentos y normas de referencia
+- PRJ-0000-EST-CRD-0001 — Criterios de Diseño Estructural
+- NCh2369:2003 — Diseño sísmico de estructuras e instalaciones industriales
+
+## 4. Bases y parámetros de diseño
+[Prosa y tablas. Aquí viven los parámetros.]
+
+## 5. Desarrollo
+[2–4 párrafos técnicos]
+
+## 6. Resultados y cantidades
+[Cuando aplique]
+```
+
+### 3.4 Regla de variabilidad terminológica
+
+Cada parámetro debe aparecer en el corpus con **al menos tres formas de expresión distintas**, incluyendo al menos una en tabla o notación simbólica sin frase explicativa.
+
+`P-SIS-003` — coeficiente sísmico:
+
+| Forma | Documento |
+|---|---|
+| "coeficiente sísmico C = 0,28" | PRJ-0000-EST-CRD-0001 |
+| "coeficiente de corte basal" | PRJ-3400-EST-ESP-0011 |
+| `C` en la tabla de combinaciones de carga, sin texto | PRJ-3400-EST-MCA-0042 |
+
+`P-GEO-001` — capacidad de soporte admisible:
+
+| Forma | Documento |
+|---|---|
+| "capacidad de soporte admisible: 350 kPa" | PRJ-3400-GEO-MCA-0061 |
+| "tensión admisible de fundación = 3,5 kg/cm²" | PRJ-3400-CIV-ESP-0021 |
+| `q_adm` en tabla de verificaciones | PRJ-3400-CIV-MCA-0055 |
+
+### 3.5 Inventario del corpus
+
+`GT-01` y `GT-02` son el ground truth de cada cambio de prueba (§4). `Rol` indica qué caso prueba cada documento.
+
+| # | Número | Título | Dis | Tipo | Contr | GT-01 | GT-02 | Rol |
+|---|---|---|---|---|---|---|---|---|
+| 1 | PRJ-0000-EST-CRD-0001 | Criterios de Diseño Estructural | EST | CRD | C-01 | **DENTRO** | FUERA | Raíz. Define P-SIS-003, P-SIS-005 |
+| 2 | PRJ-0000-CIV-CRD-0001 | Criterios de Diseño Civil | CIV | CRD | C-01 | **DENTRO** | **DENTRO** | Raíz. Usa P-SIS-003 y P-GEO-001 |
+| 3 | PRJ-3400-EST-ESP-0011 | Especificación de Estructuras de Acero | EST | ESP | C-01 | **DENTRO** | FUERA | Mención explícita |
+| 4 | PRJ-3400-CIV-ESP-0021 | Especificación de Hormigones y Fundaciones | CIV | ESP | C-01 | **DENTRO** | **DENTRO** | **Sin mención sísmica**; impacto por carga |
+| 5 | PRJ-3400-EST-MCA-0042 | Memoria de Cálculo Nave de Flotación | EST | MCA | C-01 | **DENTRO** | REVISAR | Parámetro solo en tabla |
+| 6 | PRJ-3400-CIV-MCA-0055 | Memoria de Cálculo Fundaciones de Celdas | CIV | MCA | C-01 | **DENTRO** | **DENTRO** | Nodo de convergencia de ambos cambios |
+| 7 | PRJ-3400-EST-PLA-0210 | Plano Estructural Nave de Flotación | EST | PLA | C-01 | **DENTRO** | FUERA | ★ **Herencia sin huella textual** |
+| 8 | PRJ-3400-CIV-PLA-0231 | Plano de Fundaciones de Celdas | CIV | PLA | C-01 | **DENTRO** | **DENTRO** | ★ **Herencia sin huella textual** |
+| 9 | PRJ-3400-EST-MTO-0301 | Cubicación de Acero Estructural | EST | MTO | C-01 | **DENTRO** | FUERA | ★ **Hoja del árbol, 4 saltos** |
+| 10 | PRJ-3400-PIP-ESP-0031 | Especificación de Soportería de Piping | PIP | ESP | **C-02** | **DENTRO** | FUERA | ★ **Segunda ola + cruce de contrato** |
+| 11 | PRJ-3400-PIP-PLA-0245 | Plano Isométrico Línea de Pulpa | PIP | PLA | **C-02** | **DENTRO** | FUERA | ★ **Herencia + cruce de contrato** |
+| 12 | PRJ-3400-MEC-DTS-0118 | Datasheet Celda de Flotación FL-001 | MEC | DTS | **C-02** | **DENTRO** | REVISAR | ★ **Impacto por entidad + cruce** |
+| 13 | PRJ-0000-AMB-FIL-0003 | Filosofía de Riesgos y Emergencias | AMB | FIL | C-01 | FUERA | FUERA | ✖ Distractor léxico |
+| 14 | PRJ-3400-PRO-ESP-0005 | Especificación de Reactivos de Flotación | PRO | ESP | C-02 | FUERA | FUERA | ✖ Distractor léxico de CHG-02 |
+| 15 | PRJ-3500-EST-MCA-0080 | Memoria de Cálculo Estructuras Espesadores | EST | MCA | C-01 | FUERA | FUERA | ✖ Distractor de área |
+| 16 | PRJ-3400-GEO-MCA-0061 | Informe Geotécnico Sector Flotación | GEO | MCA | C-01 | FUERA | **DENTRO** | ◆ Raíz de CHG-02 |
+
+**CHG-DEMO-01:** 12 DENTRO · 4 FUERA · 3 documentos en contrato no declarado
+**CHG-DEMO-02:** 5 DENTRO · 2 REVISAR · 9 FUERA
+
+### 3.6 Cadena de gobernanza a construir
+
+Las referencias entre documentos deben formar este árbol. No son decorativas: son las aristas por las que el motor propaga.
+
+```
+PRJ-0000-EST-CRD-0001 ──┬─→ PRJ-3400-EST-ESP-0011 ──→ PRJ-3400-EST-MCA-0042 ──→ PRJ-3400-EST-PLA-0210 ──→ PRJ-3400-EST-MTO-0301
+                        │                                        │
+                        └─→ PRJ-0000-CIV-CRD-0001 ──→ PRJ-3400-CIV-ESP-0021 ──→ PRJ-3400-CIV-MCA-0055 ──→ PRJ-3400-CIV-PLA-0231
+                                                                                          ↑
+PRJ-3400-GEO-MCA-0061 ────────────────────────────────────────────────────────────────────┘
+
+PRJ-3400-PIP-ESP-0031 ──→ PRJ-3400-PIP-PLA-0245        [C-02, alcanzado por regla curada desde EST]
+PRJ-3400-MEC-DTS-0118                                   [C-02, alcanzado por entidad: equipo anclado]
+```
+
+Nota sobre el documento 16: es raíz del cambio geotécnico y hoja irrelevante del cambio sísmico. Al alternar entre ambos cambios en la demo, el mismo documento cambia de estado — evidencia visual de que el motor discrimina por parámetro y no devuelve siempre "los documentos estructurales".
+
+### 3.7 Especificación de los cuatro documentos críticos
+
+Estos cuatro determinan si la demo funciona. Redactarlos con cuidado explícito.
+
+**PRJ-3400-EST-PLA-0210 — Plano Estructural Nave de Flotación**
+Documento de plano: viñeta, listado de láminas, notas generales breves. Su sección 3 referencia `PRJ-3400-EST-MCA-0042`. **Su sección 4 no debe contener ninguna forma léxica de "sísmico", "sismo", "NCh2369", "coeficiente" ni "amortiguamiento".** Las notas se limitan a calidades de material, tolerancias de montaje y referencias a láminas.
+
+**PRJ-3400-EST-MTO-0301 — Cubicación de Acero Estructural**
+Tabla de partidas con perfiles, longitudes y toneladas. Referencia `PRJ-3400-EST-PLA-0210`. Sin sección 4 de parámetros. **Ninguna mención del dominio sísmico.** Es la hoja del árbol: se alcanza a cuatro saltos de la raíz.
+
+**PRJ-3400-PIP-ESP-0031 — Especificación de Soportería de Piping**
+Contrato **C-02**. Especifica criterios de soportería, separación entre apoyos, tipos de soporte. **No referencia ningún documento estructural y no menciona el dominio sísmico.** Se alcanza únicamente por la regla curada de dependencia entre especialidades. Es la prueba de la segunda ola.
+
+**PRJ-0000-AMB-FIL-0003 — Filosofía de Riesgos y Emergencias**
+Debe mencionar "sismo" y "sísmico" **varias veces**, en sentido operacional: procedimientos de evacuación ante sismo, roles de emergencia, puntos de encuentro. Puede citar NCh2369 en su listado de normas. **No está impactado por un cambio en los parámetros de diseño sísmico.** Es la trampa de falso positivo que hace fallar a la búsqueda por palabra clave.
+
+### 3.8 Archivos de soporte
+
+**`corpus/registro.csv`** — simula la exportación del registro documental:
+
+```
+doc_id,doc_number,doc_title,area,especialidad,tipo,revision,contrato,
+originador,fecha_registro,estado,archivo
+```
+
+**`corpus/ground_truth.csv`**:
+
+```
+change_id,doc_number,estado_esperado,rol,ruta_esperada,razon
+```
+
+`ruta_esperada` registra la cadena de propagación completa, por ejemplo:
+`PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0011 → PRJ-3400-EST-MCA-0042 → PRJ-3400-EST-PLA-0210`
+
+### 3.9 Compuerta de verificación del Paso 1
+
+`scripts/verificar_corpus.py` debe correr y pasar antes de continuar. Si falla, la demo no prueba nada aunque el resto funcione.
+
+| # | Verificación | Criterio |
+|---|---|---|
+| V1 | Los documentos 7, 8, 9, 10, 11 y 12 no contienen ninguna forma léxica del dominio sísmico | Búsqueda insensible a mayúsculas y tildes de: `sism`, `nch2369`, `amortiguamiento`, `corte basal`, `coeficiente` |
+| V2 | Cada parámetro del diccionario aparece con ≥3 formas distintas | Conteo por sinónimos declarados |
+| V3 | Al menos 2 parámetros aparecen solo en tabla, sin frase explicativa | Inspección de patrón |
+| V4 | Toda referencia entre documentos apunta a un número existente en el registro | Cruce contra `registro.csv` |
+| V5 | El árbol de §3.6 está completo | Comparación arista por arista |
+| V6 | El documento 13 contiene ≥3 menciones de "sismo/sísmico" | Conteo |
+| V7 | La búsqueda por palabra clave sobre CHG-DEMO-01 arroja recall ≤40% | Ejecución del baseline |
+
+**V7 es la más importante.** Si la búsqueda por palabra clave obtiene buen recall, el corpus está mal construido y el mensaje M1 no existe.
+
+---
+
+## 4. Paso 2 — Los cambios a evaluar
+
+### 4.1 CHG-DEMO-01 — Actualización normativa sísmica
+
+```yaml
+change_id: CHG-DEMO-01
+titulo: "Actualización de norma de diseño sísmico industrial"
+gatillo: normativo
+fecha_deteccion: 2026-02-10
+declarado_por: "Experto contrato C-01"
+
+delta:
+  normas:
+    - codigo: "NCh2369"
+      version_anterior: "2003"
+      version_nueva: "2023"
+  parametros:
+    - codigo: P-SIS-003
+      nombre_local: "coeficiente sísmico C"
+      direccion: aumenta
+      magnitud_relativa: "+20%"
+    - codigo: P-SIS-005
+      nombre_local: "razón de amortiguamiento"
+      direccion: disminuye
+  entidades:
+    areas: ["3400"]
+
+alcance_declarado:
+  areas: ["3400"]
+  contratos: ["C-01"]
+  confianza_alcance: parcial
+
+magnitud_cualitativa: alta
+```
+
+El experto declara únicamente `C-01` porque es su contrato y es lo único sobre lo que tiene visibilidad. **Esto es intencional y no debe corregirse:** que el motor alcance tres documentos de `C-02` y emita notificaciones de interfaz es el mensaje M2.
+
+Obsérvese también que el experto declara el **delta** —qué parámetro cambió— y no los documentos afectados. Declara lo que sabe; la herramienta produce lo que no puede saber.
+
+### 4.2 CHG-DEMO-02 — Información geotécnica nueva
+
+```yaml
+change_id: CHG-DEMO-02
+titulo: "Resultados de campaña geotécnica complementaria — sector flotación"
+gatillo: informacion_nueva
+fecha_deteccion: 2026-03-05
+declarado_por: "Experto contrato C-01"
+
+delta:
+  parametros:
+    - codigo: P-GEO-001
+      nombre_local: "capacidad de soporte admisible"
+      valor_anterior: "350 kPa"
+      valor_nuevo: "220 kPa"
+      direccion: disminuye
+      magnitud_relativa: "-37%"
+  normas: []
+  entidades:
+    areas: ["3400"]
+
+alcance_declarado:
+  areas: ["3400"]
+  contratos: ["C-01"]
+  confianza_alcance: completo
+
+magnitud_cualitativa: media
+```
+
+Gatillo distinto, dominio de parámetros distinto, **cero código nuevo**. El conjunto de impacto resultante es visiblemente distinto: entra el informe geotécnico (16), salen todos los documentos puramente estructurales (1, 3, 7, 9). El documento 14 —que habla de "capacidad de tratamiento"— debe quedar FUERA, demostrando que la discriminación es por parámetro canónico y no por coincidencia de palabras.
+
+---
+
+## 5. Paso 3 — Diccionario y reglas
+
+### 5.1 Diccionario de parámetros
+
+`config/diccionario_parametros.yaml` — 12 parámetros bastan.
+
+```yaml
+- codigo: P-SIS-003
+  nombre: "coeficiente sísmico"
+  dominio: estructural
+  unidad: adimensional
+  sinonimos: ["coeficiente de corte basal", "coeficiente sísmico C", "C"]
+
+- codigo: P-SIS-005
+  nombre: "razón de amortiguamiento"
+  dominio: estructural
+  sinonimos: ["amortiguamiento", "razón de amortiguamiento crítico", "ξ"]
+
+- codigo: P-GEO-001
+  nombre: "capacidad de soporte admisible"
+  dominio: geotecnico
+  unidad: kPa
+  sinonimos: ["tensión admisible de fundación", "presión de contacto admisible", "q_adm"]
+
+- codigo: P-MAT-001
+  nombre: "calidad de acero estructural"
+  dominio: materiales
+  sinonimos: ["grado de acero", "calidad del acero"]
+
+- codigo: P-MAT-002
+  nombre: "resistencia del hormigón"
+  dominio: materiales
+  unidad: MPa
+  sinonimos: ["f'c", "resistencia característica a compresión"]
+
+- codigo: P-CAP-001
+  nombre: "capacidad de tratamiento"
+  dominio: capacidad
+  unidad: tpd
+  sinonimos: ["tonelaje de tratamiento", "capacidad de planta"]
+  # Existe en el diccionario precisamente para que el motor lo distinga
+  # de P-GEO-001 en CHG-DEMO-02
+
+# ... completar hasta 12
+```
+
+```yaml
+# config/dominios.yaml
+estructural:
+  especialidades_primarias: [EST, CIV]
+  especialidades_secundarias: [PIP, MEC, GEO]
+geotecnico:
+  especialidades_primarias: [GEO, CIV]
+  especialidades_secundarias: [EST]
+```
+
+### 5.2 Reglas genéricas
+
+`config/reglas/rt_genericas.yaml`
+
+| ID | Regla | Salida |
+|---|---|---|
+| RT-1 | Documentos de las especialidades primarias del dominio afectado, en las áreas del alcance | DENTRO |
+| RT-3 | Documento que `USA` o `DEFINE` un parámetro del delta | DENTRO |
+| RT-4 | Documento que referencia una norma del delta | DENTRO |
+| RT-5 | Todo criterio de diseño (CRD) de las especialidades primarias | DENTRO |
+| RT-6 | Propagación por `REFERENCIA` desde nodo DENTRO, hasta 4 saltos | DENTRO hasta 2 saltos; REVISAR en 3–4 |
+| RT-9 | Nodo DENTRO o REVISAR perteneciente a contrato distinto al del cambio | + Notificación de Interfaz |
+
+El límite de 4 saltos de RT-6 es lo que permite alcanzar el documento 9 (cubicación), que está a cuatro niveles de la raíz.
+
+### 5.3 Reglas curadas
+
+`config/reglas/rt_curadas.yaml` — representan el conocimiento de los especialistas sobre dependencias entre disciplinas.
+
+```yaml
+- id: RT-7-001
+  nombre: "Cambio sísmico estructural obliga revisión de soportería de piping"
+  condiciones:
+    dominio_afectado: estructural
+    especialidad_destino: PIP
+    misma_area: true
+  salida: DENTRO
+  grado_default: 2
+  autor: "Líder de especialidad Piping"
+
+- id: RT-7-002
+  nombre: "Cambio en capacidad de soporte obliga revisión de estructuras soportadas"
+  condiciones:
+    dominio_afectado: geotecnico
+    especialidad_destino: EST
+    tipo_destino_en: [MCA]
+    misma_area: true
+  salida: REVISAR
+  grado_default: 1
+  autor: "Líder de especialidad Estructuras"
+```
+
+**Una tercera regla se deja deliberadamente sin cargar:** la que captura los datasheets de equipos anclados. En consecuencia, el documento 12 queda FUERA en la primera corrida de CHG-DEMO-01. El experto lo agrega durante la demo y crea la regla en vivo (§8.4). Esto demuestra el mecanismo por el cual el sistema incorpora conocimiento: cada omisión detectada por el experto se convierte en una regla permanente del proyecto.
+
+---
+
+## 6. Pasos 4 y 5 — Extracción, grafo y motor
+
+### 6.1 Stack
+
+| Componente | Elección |
+|---|---|
+| Lenguaje | Python 3.11+ |
+| Front | Streamlit |
+| Grafo | NetworkX |
+| Visualización | `st.graphviz_chart` |
+| Persistencia | CSV + JSON en disco. Sin base de datos |
+| LLM | API con salida JSON forzada, temperatura 0 |
+
+No usar base vectorial, framework de agentes, ni motor de grafos dedicado: a esta escala agregan superficie de falla sin beneficio.
+
+### 6.2 Extracción (`src/extraccion.py`)
+
+Una llamada por documento. Salida validada contra esquema:
+
+```json
+{
+  "doc_number": "PRJ-3400-EST-MCA-0042",
+  "normas_referenciadas": [
+    {"codigo": "NCh2369", "version": "2003", "seccion": "3"}
+  ],
+  "parametros_definidos": [],
+  "parametros_usados": [
+    {"codigo": "P-SIS-003", "termino_literal": "C", "valor": "0,28", "seccion": "4"}
+  ],
+  "docs_referenciados": ["PRJ-3400-EST-ESP-0011"],
+  "tags_equipo": [],
+  "confianza_extraccion": 0.93
+}
+```
+
+Requisitos del prompt:
+
+1. Diccionario de parámetros inyectado, con códigos canónicos y sinónimos
+2. Mapear al código canónico y registrar además el `termino_literal` tal como aparece en el documento
+3. Distinguir `USA` de `DEFINE` — gobierna la dirección de la propagación
+4. Sección de origen obligatoria por cada dato extraído; sin ella, se descarta
+5. Instrucción explícita de leer tablas, no solo prosa
+6. Parámetros de diseño no presentes en el diccionario van a `parametros_no_catalogados`; **nunca forzarlos a un código existente**
+7. Temperatura 0
+
+### 6.3 Modo caché
+
+Las fichas se generan una vez con `scripts/precomputar.py` y se **commitean** en `data/fichas.json`. La aplicación arranca desde caché. Un checkbox lateral permite re-ejecutar la extracción en vivo sobre un documento, para evidenciar que el pipeline es real.
+
+Una demo que depende de 16 llamadas a una API en vivo frente a la gerencia va a fallar en algún momento, y el mensaje que queda no es el que se quería transmitir.
+
+### 6.4 Grafo (`src/grafo.py`)
+
+Nodos: documentos, parámetros, normas, tags de equipo.
+Aristas: `DEFINE`, `USA`, `REFERENCIA`, `CONTIENE`.
+
+El recorrido debe devolver, junto con cada nodo alcanzado, la **ruta completa** que lo alcanzó. Sin ruta no hay trazabilidad y el mensaje M3 se cae.
+
+### 6.5 Motor (`src/motor.py`)
+
+Orden de ejecución:
+
+```
+1. Resolver dominio afectado a partir del delta
+2. Aplicar reglas deterministas          → DENTRO
+3. Propagar en el grafo desde DENTRO      → DENTRO / REVISAR
+4. Aplicar reglas curadas                 → DENTRO / REVISAR
+5. Marcar el resto                        → FUERA, con razón registrada
+6. Detectar cruces de contrato            → Notificaciones de Interfaz
+```
+
+**Restricción crítica:** el `alcance_declarado` del cambio se usa como semilla, **nunca como filtro**. Si se aplicara como filtro, el motor reproduciría exactamente el punto ciego que la herramienta debe eliminar.
+
+Cada documento en estado FUERA lleva razón registrada. Sin eso no hay auditoría posible.
+
+---
+
+## 7. Paso 6 — Métodos de comparación
+
+`src/baseline.py` implementa dos métodos alternativos sobre el mismo corpus y el mismo cambio:
+
+**Búsqueda por palabra clave.** Términos del delta y sus sinónimos, con coincidencia textual sobre el documento completo.
+
+**Búsqueda semántica.** Similitud sobre embeddings, top-8.
+
+Resultado esperado para CHG-DEMO-01:
+
+| Método | Encontrados | Recall | Falsos positivos | Perdidos |
+|---|---|---|---|---|
+| Palabra clave | 6 | **33%** | 2 | 8 |
+| Semántica (top-8) | 8 | **50%** | 2 | 6 |
+| **Motor de propagación** | **12** | **100%** | **0** | **0** |
+
+Incluir la búsqueda semántica tiene un propósito argumental preciso: la objeción más frecuente en la sala será *"esto se resuelve con un buen RAG"*. Mostrar que la búsqueda semántica llega a 50% y sigue perdiendo seis documentos desarma esa objeción en pantalla en lugar de en discusión.
+
+---
+
+## 8. Paso 7 — Interfaz Streamlit
+
+### 8.1 Barra lateral
+
+```
+┌──────────────────────────────┐
+│  Evaluador de Impacto        │
+│  Área 3400 — Flotación       │
+├──────────────────────────────┤
+│  Cambio:                     │
+│  ● CHG-DEMO-01 (normativo)   │
+│  ○ CHG-DEMO-02 (geotécnico)  │
+├──────────────────────────────┤
+│  Actuando como:              │
+│  [ Experto C-01         ▾ ]  │
+├──────────────────────────────┤
+│  ☐ Extracción en vivo        │
+│ [ Reiniciar Evaluación ]     │
+├──────────────────────────────┤
+│  16 documentos · 2 contratos │
+│  8 reglas activas            │
+└──────────────────────────────┘
+```
+
+El selector "Actuando como" cambia la vista: al pasar a **Experto C-02** aparece la bandeja de notificaciones de interfaz recibidas. Demuestra M2 sin necesidad de explicarlo.
+
+### 8.2 Pestaña 1 — Corpus
+
+- Métricas: `16 documentos` · `2 contratos` · `7 especialidades` · `2 documentos raíz`
+- Tabla del registro, filtrable
+- Al seleccionar una fila: contenido del documento y su ficha extraída lado a lado
+- Grafo Graphviz de la cadena de gobernanza completa, coloreado por especialidad
+
+Propósito: establecer que el universo es conocido, acotado y estructurado.
+
+### 8.3 Pestaña 2 — Evaluación
+
+**Declaración del cambio,** renderizada como tarjeta, con el alcance destacado:
+
+> ⚠ Alcance declarado por el experto: **área 3400, contrato C-01** · confianza *parcial*
+
+**Botón `▶ Evaluar impacto`.** Progreso por etapa con `st.status` — las etapas son el argumento, no un adorno:
+
+```
+✓ Reglas deterministas ....................  7 documentos
+✓ Propagación en grafo (hasta 4 saltos) ...  3 documentos adicionales
+✓ Reglas curadas inter-disciplina .........  2 documentos adicionales
+✓ Cruces de contrato detectados ...........  3 notificaciones
+```
+
+**Resultado tri-estado** en tres columnas: `DENTRO 12` · `REVISAR 0` · `FUERA 4`.
+
+Tabla con: `Documento` · `Especialidad` · `Contrato` · `Estado` · `Regla` · `Grado` · `Confianza`.
+Las filas de contrato distinto al declarado se resaltan con color e ícono. Ver tres filas resaltadas es el mensaje M2.
+
+**Detalle al seleccionar una fila** — aquí se demuestra M3:
+
+1. Ruta de propagación como grafo horizontal:
+   ```
+   EST-CRD-0001 → EST-ESP-0011 → EST-MCA-0042 → EST-PLA-0210 → EST-MTO-0301
+    define P-SIS-003   usa       usa           referencia      referencia
+   ```
+2. Regla aplicada, con texto completo y autor
+3. Evidencia: cita textual y sección de origen
+4. Cuando el documento no contiene ninguna forma léxica del parámetro, recuadro automático:
+
+   > 🔍 Este documento **no menciona** el parámetro afectado en ningún punto de su texto. Fue identificado por herencia a través de 4 niveles de la cadena de gobernanza. Una búsqueda por palabra clave no lo habría encontrado.
+
+Ese recuadro es el argumento central de la demo.
+
+### 8.4 Pestaña 3 — Comparación
+
+**Selector de método:** palabra clave · semántica · motor · los tres lado a lado.
+
+**Tabla comparativa** con los números de §7.
+
+**Documentos que la búsqueda pierde**, con la razón explícita:
+
+| Documento | Tipo | Contrato | Por qué se pierde |
+|---|---|---|---|
+| PRJ-3400-EST-PLA-0210 | Plano | C-01 | No menciona el parámetro; solo cita la memoria de cálculo |
+| PRJ-3400-EST-MTO-0301 | Cubicación | C-01 | Hoja del árbol; contiene solo cantidades |
+| PRJ-3400-PIP-ESP-0031 | Especificación | **C-02** | Segunda ola inter-disciplina, sin referencia ni mención |
+| PRJ-3400-MEC-DTS-0118 | Datasheet | **C-02** | Impacto por entidad (equipo anclado), no por texto |
+
+**Falsos positivos de la búsqueda**, que cierran el argumento por el otro lado:
+
+| Documento | Por qué la búsqueda lo incluye mal |
+|---|---|
+| PRJ-0000-AMB-FIL-0003 | Menciona "sismo" en sentido de evacuación y emergencias |
+| PRJ-3500-EST-MCA-0080 | Usa el parámetro, pero está en el área 3500, fuera del alcance |
+
+La búsqueda no solo pierde documentos: también hace perder tiempo al experto con documentos que no corresponden.
+
+### 8.5 Pestaña 4 — Adjudicación y validación
+
+**Cola de adjudicación.** Ítems de la banda REVISAR con propuesta del motor, ruta y evidencia. Botones `Confirmar` · `Mover a FUERA` · `Ajustar grado`, con justificación obligatoria al contradecir al motor.
+
+**Botón `+ Agregar documento que la herramienta no propuso`.** Abre un selector sobre los documentos en estado FUERA.
+
+**Creación de regla en vivo.** Al agregar el documento 12, se dispara:
+
+```
+┌───────────────────────────────────────────────────────┐
+│  Detectamos un patrón en tu adjudicación              │
+│                                                        │
+│  Agregaste un datasheet de equipo con anclaje en un   │
+│  cambio del dominio sísmico.                           │
+│                                                        │
+│  ¿Convertir en regla del proyecto?                     │
+│                                                        │
+│  "En cambios del dominio sísmico, los datasheets de   │
+│   equipos con anclaje entran en revisión"             │
+│                                                        │
+│  [ Crear regla RT-7-003 ]        [ Ahora no ]         │
+└───────────────────────────────────────────────────────┘
+```
+
+Al crear la regla se re-ejecuta la evaluación y el documento aparece clasificado. Un hallazgo del experto se convirtió en 30 segundos en una regla permanente que servirá a todos los contratos y a todos los cambios futuros.
+
+**Validación contra ground truth**, global y por rol:
+
+```
+GLOBAL     Recall 100%    Precisión 100%    FUERA con razón registrada: 4/4
+
+POR ROL
+  Herencia sin huella textual .....  3/3  ✓
+  Segunda ola inter-disciplina ....  2/2  ✓
+  Impacto por entidad .............  1/1  ✓   (tras crear RT-7-003)
+  Cruces de contrato ..............  3/3  ✓
+  Distractores excluidos ..........  3/3  ✓
+```
+
+**Matriz de cruce entre contratos:**
+
+|  | → C-01 | → C-02 |
+|---|---|---|
+| **Origen C-01** | 9 | **3** |
+
+La celda fuera de la diagonal es la capacidad que hoy no existe en el proceso. Destacarla visualmente.
+
+**Bandeja de notificaciones de interfaz**, visible desde el rol Experto C-02.
+
+---
+
+## 9. Estructura del repositorio
+
+```
+demo-impacto/
+├── README.md
+├── requirements.txt
+├── app.py
+├── config/
+│   ├── diccionario_parametros.yaml
+│   ├── dominios.yaml
+│   ├── taxonomia.yaml
+│   └── reglas/
+│       ├── rt_genericas.yaml
+│       └── rt_curadas.yaml
+├── corpus/
+│   ├── registro.csv
+│   ├── ground_truth.csv
+│   ├── docs/                    # 16 archivos .md
+│   └── cambios/
+│       ├── CHG-DEMO-01.yaml
+│       └── CHG-DEMO-02.yaml
+├── src/
+│   ├── modelos.py
+│   ├── extraccion.py
+│   ├── grafo.py
+│   ├── motor.py
+│   ├── baseline.py
+│   └── metricas.py
+├── data/
+│   ├── fichas.json              # commiteado
+│   ├── grafo.json               # commiteado
+│   └── sesion.json              # estado de la demo
+└── scripts/
+    ├── generar_corpus.py
+    ├── verificar_corpus.py
+    └── precomputar.py
+```
+
+---
+
+## 10. Guión de la demo (7 minutos)
+
+| Min | Acción | Mensaje |
+|---|---|---|
+| 0:00 | Pestaña **Corpus**. "16 documentos de un área. En el proyecto real son miles, con la misma estructura." Mostrar el grafo de gobernanza | El universo es conocido y estructurado |
+| 0:45 | Pestaña **Evaluación**. Leer la declaración. "El experto declara qué parámetro cambió, no qué documentos se afectan. Y declara solo su contrato, porque es lo único que ve" | El input es lo que el experto sí sabe |
+| 1:30 | `▶ Evaluar impacto`. Dejar correr las etapas | El proceso es explicable, no una caja negra |
+| 2:00 | 12 DENTRO. Señalar las tres filas resaltadas de otro contrato | **M2** |
+| 2:45 | Abrir `PRJ-3400-EST-MTO-0301`. Mostrar la ruta de 4 saltos y el recuadro de herencia | **M3** y el concepto de impacto heredado |
+| 3:30 | Pestaña **Comparación**, los tres métodos lado a lado | **M1 — el momento decisivo.** 33% / 50% / 100% |
+| 4:15 | Documentos perdidos y falsos positivos | La búsqueda falla por ambos lados |
+| 5:00 | Pestaña **Adjudicación**. Agregar el datasheet, crear la regla en vivo, re-evaluar | El sistema incorpora el conocimiento del experto |
+| 6:00 | Barra lateral: cambiar a **CHG-DEMO-02**. Evaluar. Señalar que entra el informe geotécnico y salen los estructurales | **M4** — mecanismo general, cero código nuevo |
+| 6:40 | Señalar que el documento de reactivos, que habla de "capacidad de tratamiento", quedó FUERA | Discrimina por parámetro, no por palabra |
+| 7:00 | Cierre en la matriz de cruce entre contratos | La capacidad que hoy no existe |
+
+---
+
+## 11. Orden de construcción y criterios de aceptación
+
+| Etapa | Construir | Terminado cuando |
+|---|---|---|
+| **E1** | `generar_corpus.py` + `verificar_corpus.py` | Las 7 verificaciones de §3.9 pasan, en particular V1 y V7 |
+| **E2** | `extraccion.py` + `precomputar.py` | 16/16 fichas válidas contra esquema, con `termino_literal` registrado |
+| **E3** | `grafo.py` | Todas las aristas del árbol de §3.6 existen; cero referencias rotas |
+| **E4** | `motor.py` + reglas | CHG-DEMO-01 alcanza los documentos 7, 8, 9, 10 y 11 |
+| **E5** | `baseline.py` + `metricas.py` | Los tres métodos producen el contraste de §7 |
+| **E6** | `app.py` pestañas 1, 2 y 3 | La demo es presentable en versión mínima |
+| **E7** | Pestaña 4 y creación de regla en vivo | Al crear RT-7-003 la re-evaluación incorpora el documento 12 |
+| **E8** | `README.md`, `Reiniciar Evaluación`, pulido | Un tercero clona el repo, ejecuta `streamlit run app.py` y presenta sin intervención |
+
+### Criterios de aceptación
+
+> **1.** CHG-DEMO-01 identifica 12/12 documentos impactados, incluidos los cinco que no mencionan el parámetro
+> **2.** Los cuatro documentos FUERA quedan correctamente excluidos, cada uno con razón registrada
+> **3.** Se generan 3 notificaciones de interfaz hacia C-02
+> **4.** El comparador muestra ≥50 puntos de diferencia de recall entre búsqueda y motor
+> **5.** CHG-DEMO-02 corre sin modificar código, solo con su archivo YAML, y produce un conjunto de impacto distinto
+> **6.** La aplicación arranca en modo caché, sin conexión a la API
+> **7.** `Reiniciar Evaluación` restaura el estado inicial, incluida la eliminación de RT-7-003
+
+---
+
+## 12. Errores que anulan la demo
+
+| Error | Consecuencia |
+|---|---|
+| Que los documentos 7, 8, 9, 10 u 11 mencionen el parámetro afectado | El comparador pierde el contraste y **la demo se queda sin argumento** |
+| Aplicar el `alcance_declarado` como filtro en lugar de semilla | Se pierde M2, el diferencial del producto |
+| Declarar los dos contratos en el alcance del cambio | Mismo efecto |
+| Precargar la regla del datasheet | Se pierde el momento de aprendizaje en vivo |
+| Documentos con contenido genérico o de relleno | Un experto de diseño lo detecta en segundos y deja de creer todo lo demás |
+| Depender de la API en vivo durante la presentación | Riesgo de falla en el peor momento |
+| Reportar solo el recall global | Oculta qué mecanismo produce el valor |
+| Agregar RAG como motor "porque queda bien" | Contradice el argumento central |
+
+---
+
+## 13. Condiciones del entorno de demostración
+
+Describirlas al abrir la presentación. Enunciar con precisión sobre qué corre la demo hace que el resultado se lea como evidencia y no como promesa.
+
+| Elemento | Condición en la demo |
+|---|---|
+| **Corpus** | Sintético, 16 documentos, construido según §3 con ground truth conocido. Permite verificar cada resultado contra la respuesta correcta |
+| **Formato** | Markdown, con la estructura, nomenclatura y contenido técnico de un documento de ingeniería |
+| **Fuente** | Archivos locales, con un registro documental que replica el esquema de un repositorio de proyecto |
+| **Reglas de dependencia** | Precargadas en el catálogo, salvo una que se crea en vivo durante la presentación |
+| **Alcance de la respuesta** | Identificación y clasificación del impacto: qué documentos, por qué regla, por qué ruta y con qué evidencia |
+
+La pregunta que la demo responde, y la única que promete responder, es la del §2:
+
+> **Ante un ajuste de diseño, ¿qué documentos quedan afectados y qué tan seguro estoy de no haber omitido ninguno?**

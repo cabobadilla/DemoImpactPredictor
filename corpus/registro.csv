@@ -1,0 +1,17 @@
+doc_id,doc_number,doc_title,area,especialidad,tipo,revision,contrato,originador,fecha_registro,estado,archivo
+1,PRJ-0000-EST-CRD-0001,Criterios de Diseño Estructural,0000,EST,CRD,A,C-01,Experto C-01,2026-01-10,APROBADO,PRJ-0000-EST-CRD-0001_RevA.md
+2,PRJ-0000-CIV-CRD-0001,Criterios de Diseño Civil,0000,CIV,CRD,A,C-01,Experto C-01,2026-01-10,APROBADO,PRJ-0000-CIV-CRD-0001_RevA.md
+3,PRJ-3400-EST-ESP-0011,Especificación de Estructuras de Acero,3400,EST,ESP,A,C-01,Experto C-01,2026-01-10,APROBADO,PRJ-3400-EST-ESP-0011_RevA.md
+4,PRJ-3400-CIV-ESP-0021,Especificación de Hormigones y Fundaciones,3400,CIV,ESP,A,C-01,Experto C-01,2026-01-10,APROBADO,PRJ-3400-CIV-ESP-0021_RevA.md
+5,PRJ-3400-EST-MCA-0042,Memoria de Cálculo Nave de Flotación,3400,EST,MCA,A,C-01,Experto C-01,2026-01-10,APROBADO,PRJ-3400-EST-MCA-0042_RevA.md
+6,PRJ-3400-CIV-MCA-0055,Memoria de Cálculo Fundaciones de Celdas,3400,CIV,MCA,A,C-01,Experto C-01,2026-01-10,APROBADO,PRJ-3400-CIV-MCA-0055_RevA.md
+7,PRJ-3400-EST-PLA-0210,Plano Estructural Nave de Flotación,3400,EST,PLA,A,C-01,Experto C-01,2026-01-10,APROBADO,PRJ-3400-EST-PLA-0210_RevA.md
+8,PRJ-3400-CIV-PLA-0231,Plano de Fundaciones de Celdas,3400,CIV,PLA,A,C-01,Experto C-01,2026-01-10,APROBADO,PRJ-3400-CIV-PLA-0231_RevA.md
+9,PRJ-3400-EST-MTO-0301,Cubicación de Acero Estructural,3400,EST,MTO,A,C-01,Experto C-01,2026-01-10,APROBADO,PRJ-3400-EST-MTO-0301_RevA.md
+10,PRJ-3400-PIP-ESP-0031,Especificación de Soportería de Piping,3400,PIP,ESP,A,C-02,Experto C-02,2026-01-10,APROBADO,PRJ-3400-PIP-ESP-0031_RevA.md
+11,PRJ-3400-PIP-PLA-0245,Plano Isométrico Línea de Pulpa,3400,PIP,PLA,A,C-02,Experto C-02,2026-01-10,APROBADO,PRJ-3400-PIP-PLA-0245_RevA.md
+12,PRJ-3400-MEC-DTS-0118,Datasheet Celda de Flotación FL-001,3400,MEC,DTS,A,C-02,Experto C-02,2026-01-10,APROBADO,PRJ-3400-MEC-DTS-0118_RevA.md
+13,PRJ-0000-AMB-FIL-0003,Filosofía de Riesgos y Emergencias,0000,AMB,FIL,A,C-01,Experto C-01,2026-01-10,APROBADO,PRJ-0000-AMB-FIL-0003_RevA.md
+14,PRJ-3400-PRO-ESP-0005,Especificación de Reactivos de Flotación,3400,PRO,ESP,A,C-02,Experto C-02,2026-01-10,APROBADO,PRJ-3400-PRO-ESP-0005_RevA.md
+15,PRJ-3500-EST-MCA-0080,Memoria de Cálculo Estructuras Espesadores,3500,EST,MCA,A,C-01,Experto C-01,2026-01-10,APROBADO,PRJ-3500-EST-MCA-0080_RevA.md
+16,PRJ-3400-GEO-MCA-0061,Informe Geotécnico Sector Flotación,3400,GEO,MCA,A,C-01,Experto C-01,2026-01-10,APROBADO,PRJ-3400-GEO-MCA-0061_RevA.md

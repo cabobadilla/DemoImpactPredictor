@@ -1,0 +1,1517 @@
+# -*- coding: utf-8 -*-
+"""Evaluador de Impacto — Demo ImpactPredictor (diseño v2).
+
+Recorrido guiado en 7 pasos (wizard puro, sin pestañas) orientado al **gestor
+de proyecto**: 0 · El escenario, 1 · El cambio (con apuesta del gestor), 2 ·
+Preparar la base (el gestor jala el corpus: generar diccionario → procesar;
+línea base precomputada como respaldo discreto), 3 · Capa texto (palabra clave
+→ semántica + revelación de la apuesta), 4 · Capa grafo (motor de reglas +
+grafo con deltas vs texto), 5 · Capa experto (adjudicación + RT-7-003 en vivo),
+6 · Cierre (otros cambios, resumen de los 4 mensajes, consulta libre, reinicio).
+
+La evaluación de impacto es **incremental por capas de valor**: palabra clave
+→ semántica → motor → adjudicación (recall 33% → 50% → 100% → 12/12). Backend
+determinista intacto (src/*, config/*, data/*); modo caché offline.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+
+from typing import Optional
+
+import pandas as pd
+import streamlit as st
+import yaml
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+
+from dotenv import load_dotenv  # noqa: E402
+
+load_dotenv(os.path.join(ROOT, ".env"), override=True)
+
+from src.extraccion import cargar_diccionario as _extraccion_dicc  # noqa: E402
+from src.extraccion import extraer_fichas_corpus  # noqa: E402
+from src.grafo import GrafoGobernanza  # noqa: E402
+from src.modelos import Ficha  # noqa: E402
+from src.motor import Motor, cargar_cambio, cargar_dominios, cargar_reglas_curadas, cargar_reglas_genericas  # noqa: E402
+from src.semantica import _leer_cache_info, buscar_semantica_impl  # noqa: E402
+from src import agente, auditor, baseline, metricas  # noqa: E402
+
+st.set_page_config(page_title="Evaluador de Impacto", layout="wide")
+
+CAMBIOS = ["CHG-DEMO-01", "CHG-DEMO-02", "CHG-DEMO-03"]
+RULE_RT7_003 = {
+    "id": "RT-7-003",
+    "nombre": "Cambio sísmico estructural obliga revisión de datasheets de equipos anclados",
+    "condiciones": {
+        "dominio_afectado": "estructural",
+        "especialidad_destino": "MEC",
+        "tipo_destino_en": ["DTS"],
+        "misma_area": True,
+    },
+    "salida": "DENTRO",
+    "grado_default": 1,
+    "autor": "Líder de especialidad Mecánica",
+}
+
+PASOS = [
+    ("0", "El escenario"),
+    ("1", "El cambio"),
+    ("2", "Preparar la base"),
+    ("3", "Capa texto"),
+    ("4", "Capa grafo"),
+    ("5", "Capa experto"),
+    ("6", "Cierre"),
+]
+
+
+# ── Carga de estado ─────────────────────────────────────────────────────
+@st.cache_resource
+def cargar_fichas(extraccion_vivo: bool = False) -> dict:
+    """Carga fichas: caché determinista en data/fichas.json o extracción en vivo."""
+    if extraccion_vivo:
+        return extraer_fichas_corpus()
+    ruta = os.path.join(ROOT, "data", "fichas.json")
+    if not os.path.exists(ruta):
+        return extraer_fichas_corpus()
+    with open(ruta, encoding="utf-8") as f:
+        return {num: Ficha.from_dict(d) for num, d in json.load(f).items()}
+
+
+@st.cache_resource
+def cargar_grafo(extraccion_vivo: bool = False):
+    if extraccion_vivo:
+        g = GrafoGobernanza()
+        g.construir(cargar_fichas(True))
+        return g
+    return GrafoGobernanza.cargar()
+
+
+@st.cache_resource
+def cargar_registro():
+    return pd.read_csv(os.path.join(ROOT, "corpus", "registro.csv"))
+
+
+@st.cache_resource
+def cargar_ground_truth():
+    return pd.read_csv(os.path.join(ROOT, "corpus", "ground_truth.csv"))
+
+
+def estado_demo() -> dict:
+    if "demo" not in st.session_state:
+        st.session_state.demo = {
+            "rt7_003_creada": False,
+            "diccionario_generado": False,
+            "corpus_procesado": False,
+            "paso": 0,
+            "cambio": "CHG-DEMO-01",
+            "apuesta": None,
+        }
+    return st.session_state.demo
+
+
+def corpus_listo() -> bool:
+    """True cuando el corpus está procesado (fichas + grafo disponibles)."""
+    return estado_demo()["corpus_procesado"]
+
+
+def reiniciar_demo() -> None:
+    st.session_state.demo = {
+        "rt7_003_creada": False,
+        "diccionario_generado": False,
+        "corpus_procesado": False,
+        "paso": 0,
+        "cambio": "CHG-DEMO-01",
+        "apuesta": None,
+    }
+    for k in list(st.session_state.keys()):
+        if k != "demo":
+            del st.session_state[k]
+
+
+def reglas_activas() -> list:
+    reglas = cargar_reglas_curadas()
+    if estado_demo()["rt7_003_creada"]:
+        reglas = reglas + [RULE_RT7_003]
+    return reglas
+
+
+def evaluar_motor(change_id: str, extraccion_vivo: bool = False):
+    fichas = cargar_fichas(extraccion_vivo)
+    grafo = cargar_grafo(extraccion_vivo)
+    cambio = cargar_cambio(change_id)
+    return Motor(fichas, grafo, reglas_activas()).evaluar(cambio)
+
+
+def evaluar_cambio(cambio, extraccion_vivo: bool = False):
+    """Evalúa un Cambio arbitrario (p. ej. creado por el agente NL) con el motor."""
+    fichas = cargar_fichas(extraccion_vivo)
+    grafo = cargar_grafo(extraccion_vivo)
+    return Motor(fichas, grafo, reglas_activas()).evaluar(cambio)
+
+
+def procesar_documentos(diccionario: Optional[dict] = None) -> str:
+    """Procesa los documentos crudos (ya presentes en corpus/docs/) con el diccionario
+    dado (o el catálogo) y genera los artefactos: fichas, grafo y embeddings.
+
+    Devuelve un resumen. Marca el corpus como procesado."""
+    diccionario = diccionario or _extraccion_dicc()
+    fichas = extraer_fichas_corpus(diccionario=diccionario)
+    data_dir = os.path.join(ROOT, "data")
+    os.makedirs(data_dir, exist_ok=True)
+    with open(os.path.join(data_dir, "fichas.json"), "w", encoding="utf-8") as f:
+        json.dump({num: ficha.to_dict() for num, ficha in fichas.items()}, f, ensure_ascii=False, indent=2)
+    grafo = GrafoGobernanza()
+    grafo.construir(fichas)
+    grafo.guardar()
+    for cid in CAMBIOS:
+        buscar_semantica_impl(cid, top_k=8, usar_api=False)
+    st.cache_resource.clear()
+    info_emb = _leer_cache_info()
+    resumen = (
+        f"fichas: {len(fichas)} · "
+        f"grafo: {grafo.grafo.number_of_nodes()} nodos, {grafo.grafo.number_of_edges()} aristas · "
+        f"embeddings: {info_emb['n']} vectores ({info_emb['modelo']})"
+    )
+    return resumen
+
+
+def _metricas_metodo(change_id: str, docs) -> dict:
+    """Recall/precisión/confusiones de una lista de documentos contra el ground truth."""
+    gt = cargar_ground_truth()
+    gt = gt[(gt["change_id"] == change_id) & (gt["estado_esperado"].isin(["DENTRO", "REVISAR"]))]
+    relevantes = set(gt["doc_number"])
+    conjunto = set(docs)
+    tp = sorted(conjunto & relevantes)
+    fp = sorted(conjunto - relevantes)
+    perdidos = sorted(relevantes - conjunto)
+    recall = len(tp) / len(relevantes) if relevantes else 0.0
+    precision = len(tp) / len(conjunto) if conjunto else 0.0
+    return {"tp": tp, "fp": fp, "perdidos": perdidos, "recall": recall, "precision": precision}
+
+
+# ── Barra lateral: mapa de progreso del recorrido ─────────────────────────
+with st.sidebar:
+    st.title("Evaluador de Impacto")
+    st.caption("Área 3400 — Flotación")
+    st.divider()
+
+    demo = estado_demo()
+    paso = demo["paso"]
+    st.markdown("**Recorrido guiado**")
+    st.progress((paso + 1) / len(PASOS), text=f"Paso {paso} de {len(PASOS) - 1}")
+    for idx, (num, nombre) in enumerate(PASOS):
+        if idx < paso:
+            etiqueta = f"✓ {num} · {nombre}"
+        elif idx == paso:
+            etiqueta = f"▶ {num} · {nombre}"
+        else:
+            etiqueta = f"{num} · {nombre}"
+        if st.button(
+            etiqueta, key=f"nav_{idx}",
+            type="primary" if idx == paso else "secondary",
+            use_container_width=True,
+        ):
+            demo["paso"] = idx
+            st.rerun()
+
+    st.divider()
+    extraccion_vivo = st.checkbox("Extracción en vivo", help="Re-extrae fichas desde los documentos en cada evaluación (opción avanzada)")
+
+    if st.button("Reiniciar demo", type="secondary", key="btn_reiniciar",
+                 help="Vuelve al paso 0 con estado limpio: apuesta, evaluaciones y RT-7-003 eliminados."):
+        reiniciar_demo()
+        st.rerun()
+
+    st.divider()
+    registro = cargar_registro()
+    st.caption(f"{len(registro)} documentos · {registro['contrato'].nunique()} contratos")
+    st.caption(f"{len(reglas_activas())} reglas activas" + (" (RT-7-003 creada)" if estado_demo()["rt7_003_creada"] else ""))
+    info_emb = _leer_cache_info()
+    modo_emb = "API" if info_emb["modelo"] not in ("tfidf", None) else "TF-IDF offline"
+    st.caption(f"Embeddings: {modo_emb}" + (f" · {info_emb['n']} vectores precomputados" if modo_emb == "API" else " (sin API)"))
+    st.caption(f"Agente LLM: " + (f"{agente.modelo_llm()}" if agente.hay_llm() else "offline (parser)"))
+
+
+# ── Helpers de render ───────────────────────────────────────────────────
+COLORES = {"DENTRO": "green", "REVISAR": "orange", "FUERA": "red"}
+TAXONOMIA = yaml.safe_load(open(os.path.join(ROOT, "config", "taxonomia.yaml"), encoding="utf-8"))
+COLOR_ESP = {
+    "EST": "#2E86AB", "CIV": "#A23B72", "GEO": "#7A8450", "PIP": "#E09F3E",
+    "MEC": "#9C6B30", "PRO": "#5D576B", "AMB": "#3B8EA5",
+}
+
+
+def badge(estado: str) -> str:
+    return {"DENTRO": ":green[**DENTRO**]", "REVISAR": ":orange[**REVISAR**]", "FUERA": ":red[**FUERA**]"}[estado]
+
+
+def arista_color(especialidad: str) -> str:
+    return COLOR_ESP.get(especialidad, "#888888")
+
+
+# ── Explicación del impacto ─────────────────────────────────────────────
+ESTADOS_EXPLICACION = {
+    "DENTRO": "Documento **confirmado como impactado**: el cambio lo afecta y debe "
+              "revisarse/actualizarse.",
+    "REVISAR": "Documento **candidato a revisión**: el cambio podría afectarlo; "
+               "un experto de la especialidad debe confirmar el alcance.",
+    "FUERA": "Documento **sin impacto**: el motor no encontró relación con el cambio. "
+             "Queda excluido con una razón registrada (auditable).",
+}
+
+
+def nivel_impacto(ev) -> tuple[str, str, float]:
+    """Nivel de impacto global: ALTO/MEDIO/BAJO según el % de documentos afectados."""
+    total = len(ev.resultados)
+    impactados = sum(1 for r in ev.resultados if r.estado in ("DENTRO", "REVISAR"))
+    pct = impactados / total if total else 0.0
+    if pct >= 0.6:
+        return "ALTO", "#C0392B", pct
+    if pct >= 0.3:
+        return "MEDIO", "#E67E22", pct
+    return "BAJO", "#27AE60", pct
+
+
+def nombre_regla(regla_id: str, ev) -> str:
+    """Nombre humano de una regla, desde el catálogo aplicado."""
+    if regla_id in ("—", ""):
+        return ""
+    for r in ev.reglas_aplicadas:
+        if r["id"] == regla_id:
+            return r.get("nombre", regla_id)
+    return regla_id
+
+
+def explicar_detalle(r, ev, registro) -> None:
+    """Narrativa por documento: por qué se detecta o descarta el impacto."""
+    fila = registro.loc[r.doc_number]
+    st.subheader(f"{r.doc_number} — {badge(r.estado)}")
+    st.caption(f"{TAXONOMIA.get(fila['tipo'], fila['tipo'])} · {fila['especialidad']} · "
+               f"área {fila['area']} · contrato {fila['contrato']} · {fila['doc_title']}")
+
+    if r.estado == "FUERA":
+        st.markdown(
+            "**¿Qué significa?** " + ESTADOS_EXPLICACION["FUERA"]
+        )
+        st.markdown(
+            f"**Razón de exclusión (registrada):**\n\n"
+            f"> {r.evidencia}"
+        )
+        if r.sin_huella_textual:
+            st.markdown("_Sin huella textual ni relación de referencia con el cambio._")
+        render_narrativa(r)
+        return
+
+    st.markdown("**¿Qué significa?** " + ESTADOS_EXPLICACION[r.estado])
+
+    nombre = nombre_regla(r.regla, ev)
+    autor = ""
+    for x in ev.reglas_aplicadas:
+        if x["id"] == r.regla:
+            autor = x.get("autor", "")
+    origen = f" ({autor})" if autor else ""
+    st.markdown(
+        f"**¿Por qué se detectó?** El motor lo marcó con la regla "
+        f"**`{r.regla}` — {nombre}**{origen}."
+    )
+
+    if r.evidencia:
+        st.markdown(f"**Evidencia concreta:**\n\n> {r.evidencia}")
+    if r.seccion_evidencia:
+        st.markdown(f"**Sección del documento:** `{r.seccion_evidencia}`")
+    if r.ruta and len(r.ruta) > 1:
+        st.markdown(f"**Cadena de propagación (trazabilidad):** {ruta_horizontal(r.ruta)}")
+    elif r.ruta:
+        st.markdown(f"**Ruta:** `{r.ruta[0]}` (afectado directamente por el cambio)")
+
+    st.markdown(
+        f"**Confianza del motor:** {r.confianza:.0%} · **grado de impacto:** {r.grado} de 4"
+    )
+    if r.sin_huella_textual:
+        st.markdown(
+            "> 🔍 **Clave:** este documento **no menciona** el parámetro en su texto. "
+            "Fue identificado por **herencia**: otro documento que sí lo menciona lo "
+            "referencia en la cadena de gobernanza. Una búsqueda por palabra clave no "
+            "lo habría encontrado."
+        )
+    if r.notificacion_interfaz:
+        st.markdown(
+            f"> ⚑ **Interfaz:** el documento pertenece al contrato **{r.contrato}**, "
+            "distinto del alcance declarado. Se genera una **notificación de interfaz** "
+            "hacia ese contrato."
+        )
+
+    # ── Narrativa en lenguaje natural (LLM si hay API, plantilla offline) ──
+    render_narrativa(r)
+
+
+def render_narrativa(r) -> None:
+    """Bloque 'En palabras simples': LLM si hay API, plantilla determinista si no."""
+    narrativa = agente.explicar_detalle_narrativo(r)
+    st.markdown(
+        "#### En palabras simples\n"
+        f"📝 {narrativa}"
+    )
+    if agente.hay_llm():
+        st.caption("Narrativa generada por el LLM a partir de la evidencia del motor (no decide resultados).")
+    else:
+        st.caption("Narrativa por plantilla determinista (sin LLM). El motor sigue siendo la fuente de verdad.")
+
+
+COLOR_DOMINIO = {
+    "estructural": "#C0392B",
+    "geotecnico": "#7D6608",
+    "materiales": "#1F618D",
+    "capacidad": "#117864",
+    "procesos": "#D35400",
+    "mecanica": "#2C3E50",
+    "piping": "#B7950B",
+    "ambiental": "#27AE60",
+}
+COLOR_NORMA = "#95A5A6"
+COLOR_ARISTA = {
+    "REFERENCIA": "#7F8C8D",
+    "DEFINE": "#C0392B",
+    "USA": "#27AE60",
+    "CONTIENE": "#8E44AD",
+}
+
+
+@st.cache_resource
+def cargar_diccionario():
+    with open(os.path.join(ROOT, "config", "diccionario_parametros.yaml"), encoding="utf-8") as f:
+        return {p["codigo"]: p for p in yaml.safe_load(f)}
+
+
+def dot_grafo(completo: bool = True) -> str:
+    """Genera el DOT del grafo de gobernanza.
+
+    - completo=True:  documentos + parámetros + normas con aristas etiquetadas
+      (la vista de ingesta).
+    - completo=False: solo documentos y sus referencias (vista simplificada).
+    """
+    grafo = cargar_grafo()
+    registro = cargar_registro().set_index("doc_number")
+    diccionario = cargar_diccionario()
+
+    lineas = ["digraph G {", "  rankdir=LR;", "  nodesep=0.35;", "  ranksep=0.5;"]
+    for n, datos in grafo.grafo.nodes(data=True):
+        tipo = datos.get("tipo")
+        if tipo == "documento":
+            num = datos["doc_number"]
+            esp = registro.loc[num, "especialidad"] if num in registro.index else "?"
+            tipo_doc = TAXONOMIA.get(registro.loc[num, "tipo"], "") if num in registro.index else ""
+            fill = COLOR_ESP.get(esp, "#eeeeee")
+            lineas.append(
+                f'  "{n}" [label="{num}\\n{esp} · {tipo_doc}", shape=box, '
+                f'style="rounded,filled", fillcolor="{fill}", fontcolor="white", fontsize=11];'
+            )
+        elif tipo == "parametro" and completo:
+            codigo = datos["codigo"]
+            p = diccionario.get(codigo, {})
+            nombre = p.get("nombre", codigo)
+            dominio = p.get("dominio", "otro")
+            fill = COLOR_DOMINIO.get(dominio, "#666666")
+            lineas.append(
+                f'  "{n}" [label="{codigo}\\n{nombre}", shape=ellipse, style=filled, '
+                f'fillcolor="{fill}", fontcolor="white", fontsize=10];'
+            )
+        elif tipo == "norma" and completo:
+            codigo = datos["codigo"]
+            lineas.append(
+                f'  "{n}" [label="{codigo}", shape=hexagon, style=filled, '
+                f'fillcolor="{COLOR_NORMA}", fontcolor="white", fontsize=10];'
+            )
+    for u, v, d in grafo.grafo.edges(data=True):
+        tipo = d.get("tipo")
+        if not completo and not (u.startswith("doc:") and v.startswith("doc:")):
+            continue
+        color = COLOR_ARISTA.get(tipo, "#444444")
+        etiqueta = "" if tipo == "REFERENCIA" and not completo else tipo
+        lineas.append(
+            f'  "{u}" -> "{v}" [label="{etiqueta}", color="{color}", '
+            f'fontcolor="{color}", fontsize=9, penwidth=1.3];'
+        )
+    lineas.append("}")
+    return "\n".join(lineas)
+
+
+def leyenda_grafo() -> None:
+    """Leyenda que explica los nodos y aristas del grafo de ingesta."""
+    with st.expander("Leyenda: cómo leer el grafo de gobernanza", expanded=True):
+        c1, c2 = st.columns(2)
+        with c1:
+            st.markdown("**Nodos**")
+            st.markdown(
+                "| Símbolo | Significado | Color |\n"
+                "|---|---|---|\n"
+                "| ▢ **DOC** | Documento de ingeniería | por especialidad |\n"
+                "| ◯ **PARAM** | Parámetro de diseño (del diccionario) | por dominio |\n"
+                "| ⬡ **NORMA** | Norma técnica citada | gris |\n"
+            )
+        with c2:
+            st.markdown("**Aristas (relaciones extraídas)**")
+            st.markdown(
+                f"| Tipo | Color | Significado |\n"
+                f"|---|---|---|\n"
+                f"| **REFERENCIA** | {COLOR_ARISTA['REFERENCIA']} | documento cita a otro documento |\n"
+                f"| **DEFINE** | {COLOR_ARISTA['DEFINE']} | documento fija el valor del parámetro |\n"
+                f"| **USA** | {COLOR_ARISTA['USA']} | documento utiliza el parámetro |\n"
+                f"| **CONTIENE** | {COLOR_ARISTA['CONTIENE']} | documento cita una norma |\n"
+            )
+        st.markdown(
+            "La extracción determinista crea este grafo a partir de los textos: cada documento se lee, "
+            "se reconoce qué parámetros **define o usa**, qué normas **cita** y qué documentos **referencia**. "
+            "La propagación del impacto fluye de la raíz (parámetro/norma → CRD) hacia las hojas (los "
+            "documentos que la referencian), hasta 4 saltos."
+        )
+
+
+def ruta_horizontal(ruta: list) -> str:
+    if not ruta:
+        return "—"
+    return " → ".join(f"`{r}`" for r in ruta)
+
+
+def render_tabla_resultados(ev) -> None:
+    registro = cargar_registro().set_index("doc_number")
+    filas = []
+    for r in sorted(ev.resultados, key=lambda r: (r.estado != "DENTRO", r.doc_number)):
+        if r.doc_number not in registro.index:
+            continue
+        filas.append({
+            "Documento": r.doc_number,
+            "Especialidad": registro.loc[r.doc_number, "especialidad"],
+            "Contrato": registro.loc[r.doc_number, "contrato"],
+            "Estado": r.estado,
+            "Regla": r.regla,
+            "Grado": r.grado,
+            "Confianza": f"{r.confianza:.2f}",
+            "Interfaz": "⚑" if r.notificacion_interfaz else "",
+        })
+    st.dataframe(pd.DataFrame(filas), width="stretch", hide_index=True)
+
+
+# ── Consulta en lenguaje natural (herramienta libre del paso 6) ───────────
+def _es_intento_impacto(texto: str) -> bool:
+    """Detecta si la pregunta describe un cambio de diseño (no una consulta documental).
+
+    Heurística determinista: menciona un parámetro/norma del catálogo o verbos
+    de cambio sobre un dominio.
+    """
+    t = texto.lower()
+    if any(v in t for v in ("impacto", "qué documentos", "que documentos", "afecta", "afectados",
+                            "cambio", "cambia", "sube", "baja", "aumenta", "disminuye",
+                            "modifica", "actualiza", "norma")):
+        return True
+    if agente._parser_determinista(texto)["parametros"] or agente._parser_determinista(texto)["normas"]:
+        return True
+    return False
+
+
+def _render_consulta_impacto(texto: str, extraccion_vivo: bool) -> None:
+    """Traduce la consulta a un Cambio validado y lo evalúa con el motor."""
+    with st.status("Traduciendo consulta → cambio estructurado…", expanded=False) as sts:
+        tr = agente.traducir_cambio(texto)
+        sts.update(label="Traducción completada", state="complete")
+
+    origen = "LLM (Anthropic)" if tr["origen"] == "llm" else "parser determinista (offline)"
+    st.markdown(
+        f"**Cambio traducido** (origen: {origen}) — `{tr['cambio'].change_id}`"
+    )
+    st.json({
+        "parametros": [
+            {"codigo": p["codigo"], "direccion": p.get("direccion", "")}
+            for p in tr["cambio"].delta.get("parametros", [])
+        ],
+        "normas": tr["cambio"].delta.get("normas", []),
+        "areas": tr["cambio"].alcance_declarado.get("areas", []),
+        "contratos": tr["cambio"].alcance_declarado.get("contratos", []),
+    })
+
+    if tr["no_reconocidos"]:
+        st.warning(
+            "El modelo mencionó términos fuera del catálogo que **no se incluyeron** "
+            "en el análisis: " + ", ".join(f"`{x}`" for x in tr["no_reconocidos"]) +
+            ". Solo se evalúa contra parámetros/normas conocidos."
+        )
+
+    if not (tr["cambio"].parametros_delta() or tr["cambio"].normas_delta()):
+        st.info(
+            "No detecté parámetros ni normas en tu consulta. Prueba p. ej.: "
+            "«si sube el coeficiente sísmico en el área 3400, ¿qué se afecta?»"
+        )
+        return
+
+    with st.status("Evaluando impacto con el motor de reglas + grafo…", expanded=False) as sts:
+        ev = evaluar_cambio(tr["cambio"], extraccion_vivo)
+        st.write(f"✓ {ev.resumen()['DENTRO']} DENTRO · {ev.resumen()['REVISAR']} REVISAR · "
+                 f"{ev.resumen()['FUERA']} FUERA")
+        st.write(f"✓ {len(ev.notificaciones_interfaz)} cruces de contrato")
+        sts.update(label="Evaluación completada", state="complete")
+
+    resumen = ev.resumen()
+    nivel, color_nivel, pct = nivel_impacto(ev)
+    st.markdown(
+        f"### Nivel de impacto: **{nivel}** ({pct:.0%} de los documentos)"
+    )
+    c1, c2, c3 = st.columns(3)
+    c1.metric("DENTRO", resumen["DENTRO"], help=ESTADOS_EXPLICACION["DENTRO"])
+    c2.metric("REVISAR", resumen["REVISAR"], help=ESTADOS_EXPLICACION["REVISAR"])
+    c3.metric("FUERA", resumen["FUERA"], help=ESTADOS_EXPLICACION["FUERA"])
+
+    if ev.notificaciones_interfaz:
+        st.warning(f"⚠ {len(ev.notificaciones_interfaz)} cruces de contrato hacia C-02.")
+        for n in ev.notificaciones_interfaz:
+            st.write(f"  ⚑ **{n['doc_number']}** — {n['direccion']} ({n['estado']})")
+
+    render_tabla_resultados(ev)
+    st.caption(
+        "Esta evaluación corre sobre el **mismo motor determinista** (reglas + grafo). "
+        "El LLM solo tradujo tu pregunta; no decidió ningún resultado."
+    )
+
+    st.markdown("#### En palabras simples — ¿por qué cada documento?")
+    detalle = st.selectbox(
+        "Documento",
+        sorted(r.doc_number for r in ev.resultados),
+        label_visibility="collapsed",
+        key="sel_detalle_consulta",
+    )
+    r = next(x for x in ev.resultados if x.doc_number == detalle)
+    render_narrativa(r)
+
+
+def _render_consulta_libre(extraccion_vivo: bool) -> None:
+    """Herramienta libre (paso 6): preguntas documentales y descripción de cambios."""
+    if not corpus_listo():
+        st.info("Procesa el corpus en el **paso 2 · Preparar la base** para usar la consulta.")
+        return
+    llm_conectado = agente.hay_llm()
+    st.markdown(
+        "Pregunta sobre los documentos del corpus **o** describe un cambio de diseño. "
+        "El LLM traduce y valida contra el catálogo; el **motor de reglas + grafo** "
+        "hace el análisis (determinista, offline)."
+    )
+    if llm_conectado:
+        st.success(
+            f"🟢 **LLM conectado** — usando Anthropic `{agente.modelo_llm()}`."
+        )
+    else:
+        st.caption(
+            "🟠 **LLM no conectado** — traducción por parser determinista (offline). "
+            "Configura `ANTHROPIC_API_KEY` en `.env` para respuestas conversacionales."
+        )
+
+    if "chat" not in st.session_state:
+        st.session_state.chat = []
+
+    if not st.session_state.chat:
+        st.info(
+            "Prueba con:\n\n"
+            "- **Consulta documental:** «¿qué documentos se refieren a la estructura de la "
+            "nave de flotación?»\n"
+            "- **Análisis de impacto:** «si sube el coeficiente sísmico en el área 3400, "
+            "¿qué se afecta?»"
+        )
+
+    prompt = st.chat_input("Escribe tu consulta o describe un cambio…", key="chat_input")
+    if prompt:
+        st.session_state.chat.append({"rol": "usuario", "texto": prompt})
+        if _es_intento_impacto(prompt):
+            st.session_state.chat.append({"rol": "asistente", "tipo": "impacto", "texto": prompt})
+        else:
+            with st.status("Consultando corpus…", expanded=False) as sts:
+                r = agente.consultar(prompt)
+                sts.update(label="Consulta completada", state="complete")
+            st.session_state.chat.append({
+                "rol": "asistente",
+                "tipo": "consulta",
+                "texto": r["respuesta"],
+                "citas": r["citas"],
+                "origen": r["origen"],
+            })
+
+    for msg in st.session_state.chat:
+        with st.chat_message("user" if msg["rol"] == "usuario" else "assistant"):
+            if msg["rol"] == "usuario":
+                st.markdown(msg["texto"])
+                continue
+            if msg["tipo"] == "consulta":
+                st.markdown(msg["texto"])
+                if msg.get("citas"):
+                    st.caption(
+                        "Citas: " + ", ".join(f"`{c}`" for c in msg["citas"]) +
+                        f" · origen: **{'LLM' if msg.get('origen') == 'llm' else 'plantilla offline'}"
+                    )
+            elif msg["tipo"] == "impacto":
+                _render_consulta_impacto(msg["texto"], extraccion_vivo)
+
+
+# ── Paso 0 · El escenario ───────────────────────────────────────────────
+def paso_0_escenario() -> None:
+    st.header("Paso 0 · El escenario")
+    st.markdown(
+        "### El problema que resuelve la demo\n\n"
+        "Cuando un proyecto cambia un parámetro de diseño (por ejemplo, el **coeficiente "
+        "sísmico**) o actualiza una norma, el impacto **no se limita al documento que "
+        "menciona el número**. El cambio **se hereda**, **se propaga entre especialidades** "
+        "y **cruza contratos**. La pregunta que responde la demo:"
+    )
+    st.markdown(
+        "> **Ante un ajuste de diseño, ¿qué documentos quedan afectados y qué tan seguro "
+        "estoy de no haber omitido ninguno?**"
+    )
+
+    st.markdown("### Tu rol: gestor de proyecto")
+    st.markdown(
+        "No eres el ingeniero que conoce cada parámetro: eres quien **recibe la solicitud "
+        "de cambio** del ingeniero y necesita saber **qué documentos se afectan** para "
+        "coordinar la revisión con los especialistas. Por eso la demo te **lleva de la mano**: "
+        "primero entiendes cómo funciona y luego ves el valor que genera, capa a capa."
+    )
+
+    registro = cargar_registro()
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Documentos", len(registro))
+    c2.metric("Contratos", registro["contrato"].nunique())
+    c3.metric("Especialidades", registro["especialidad"].nunique())
+    c4.metric("Cambios de prueba", len(CAMBIOS))
+
+    st.markdown("### El recorrido que vamos a hacer")
+    st.markdown(
+        "| # | Paso | Qué haces tú |\n"
+        "|---|---|---|\n"
+        "| **0** | El escenario | Entiendes el problema y tu rol |\n"
+        "| **1** | El cambio | Recibes la solicitud del ingeniero y haces tu **apuesta** |\n"
+        "| **2** | Preparar la base | **Jalas** el corpus: diccionario → ingesta → grafo |\n"
+        "| **3** | Capa texto | Pruebas lo que una búsqueda de conceptos encuentra |\n"
+        "| **4** | Capa grafo | El motor de reglas + grafo completa el impacto |\n"
+        "| **5** | Capa experto | Confirmas los documentos y la herramienta aprende |\n"
+        "| **6** | Cierre | Pruebas otro cambio y resumen de los 4 mensajes |"
+    )
+
+    st.info(
+        "Los **16 documentos crudos** ya están en tu repositorio (`corpus/docs/`). "
+        "En el **paso 2** construirás la base procesada: es determinista, offline y tarda segundos. "
+        "Pulsa **Siguiente →** para recibir el primer cambio."
+    )
+
+    with st.expander("Cómo funciona la demo por dentro · tres piezas deterministas"):
+        st.markdown(
+            "1. **Extracción (ingesta):** cada documento se lee contra un **diccionario de "
+            "parámetros** y se extrae qué **define**, qué **usa**, qué **normas cita** y a qué "
+            "**otros documentos referencia**. Resultado: una *ficha* por documento, sin LLM.\n"
+            "2. **Grafo de gobernanza:** las fichas se montan en un grafo dirigido "
+            "(documentos ↔ parámetros ↔ normas; aristas `DEFINE`, `USA`, `REFERENCIA`, "
+            "`CONTIENE`). La propagación fluye de la raíz hacia las hojas.\n"
+            "3. **Motor de reglas:** reglas deterministas (RT-1…RT-9) + curadas (RT-7-xxx) + "
+            "propagación por `REFERENCIA` (hasta 4 saltos). Cada decisión (DENTRO/REVISAR/FUERA) "
+            "se apoya en una **regla auditable** con razón y ruta.\n\n"
+            "**¿Y las búsquedas?** Se usan como **contraste**: palabra clave (~33% de recall) y "
+            "semántica (~50%) para demostrar que el motor (100%) detecta lo que el texto no puede ver."
+        )
+
+
+# ── Paso 1 · El cambio que llega ────────────────────────────────────────
+def _tarjeta_cambio(cambio_id: str) -> None:
+    cambio = cargar_cambio(cambio_id)
+    alc = cambio.alcance_declarado
+    st.markdown(
+        f"### {cambio.titulo}\n\n"
+        f"**Gatillo:** {cambio.gatillo} · **Magnitud:** {cambio.magnitud_cualitativa} · "
+        f"**Declarado por:** {cambio.declarado_por}"
+    )
+    st.markdown("**Delta de parámetros (lo único que cambia):**")
+    for p in cambio.delta.get("parametros", []):
+        flecha = {"aumenta": "↑", "disminuye": "↓"}.get(p.get("direccion", ""), "→")
+        mag = p.get("magnitud_relativa", "")
+        suf = f" {mag}" if mag else ""
+        st.markdown(f"- **`{p['codigo']}`** — {p.get('nombre_local', p['codigo'])} {flecha}{suf}")
+    for n in cambio.delta.get("normas", []):
+        st.markdown(
+            f"- **Norma `{n['codigo']}`**: `{n.get('version_anterior', '')}` → `{n.get('version_nueva', '')}`"
+        )
+    st.markdown(
+        f"⚠ **Alcance declarado (semilla, nunca filtro):** área {', '.join(alc.get('areas', []))}, "
+        f"contrato {', '.join(alc.get('contratos', []))} · confianza *{alc.get('confianza_alcance', '')}*"
+    )
+
+
+def paso_1_cambio() -> None:
+    st.header("Paso 1 · El cambio que llega")
+    st.markdown(
+        "El **ingeniero** te manda un cambio de diseño. Recibes **solo el delta**: qué "
+        "parámetro o norma cambia, y un alcance aproximado. **No recibes la lista de "
+        "documentos afectados** — eso es justo lo que la herramienta tiene que descubrir."
+    )
+
+    demo = estado_demo()
+    formato = {
+        "CHG-DEMO-01": "CHG-DEMO-01 (normativo sísmico)",
+        "CHG-DEMO-02": "CHG-DEMO-02 (geotécnico)",
+        "CHG-DEMO-03": "CHG-DEMO-03 (capacidad)",
+    }
+    cambio_id = st.radio(
+        "Cambio que recibes", CAMBIOS, format_func=lambda c: formato[c],
+        index=CAMBIOS.index(demo["cambio"]),
+    )
+    demo["cambio"] = cambio_id
+
+    _tarjeta_cambio(cambio_id)
+
+    st.divider()
+    st.markdown("### Tu apuesta")
+    st.markdown(
+        "Como gestor, antes de ejecutar nada: **¿cuántos de los 16 documentos crees que "
+        "se afectan?** No importa acertar: la apuesta hace visible la incertidumbre que la "
+        "herramienta elimina."
+    )
+    valor_actual = demo["apuesta"] if isinstance(demo["apuesta"], int) else 4
+    apuesta = st.slider(
+        "Documentos que crees afectados", 0, 16, valor_actual,
+        key="slider_apuesta",
+        help="Se guarda y se revela en la capa texto (paso 3) y en la capa grafo (paso 4).",
+    )
+    demo["apuesta"] = apuesta
+
+    st.markdown(
+        f"**Tu apuesta: {apuesta} de {len(cargar_registro())} documentos.** Guardada."
+    )
+
+    with st.expander("Cómo funciona por dentro · el cambio"):
+        st.markdown(
+            "El cambio es un archivo YAML (`corpus/cambios/CHG-DEMO-01.yaml`) que declara el "
+            "**delta** (parámetros con dirección y magnitud, o norma con versión nueva) y un "
+            "`alcance_declarado`. El alcance es una **semilla**: el motor lo usa como pista, "
+            "pero **nunca como filtro** — si el impacto cruza a otro contrato, igual se "
+            "detecta (eso es el mensaje M2)."
+        )
+
+
+# ── Paso 2 · Preparar la base ───────────────────────────────────────────
+def _mostrar_diccionario() -> None:
+    dicc = st.session_state.get("dicc_generado", {}).get("diccionario") or _extraccion_dicc()
+    filas = []
+    for p in dicc.values():
+        sinonimos = p.sinonimos if hasattr(p, "sinonimos") else p.get("sinonimos", [])
+        nombre = p.nombre if hasattr(p, "nombre") else p.get("nombre", "")
+        dominio = p.dominio if hasattr(p, "dominio") else p.get("dominio", "")
+        unidad = p.unidad if hasattr(p, "unidad") else p.get("unidad", "")
+        codigo = p.codigo if hasattr(p, "codigo") else p.get("codigo", "")
+        filas.append({"Código": codigo, "Nombre": nombre, "Dominio": dominio,
+                      "Unidad": unidad, "Sinónimos": ", ".join(sinonimos)})
+    st.dataframe(pd.DataFrame(filas), width="stretch", hide_index=True)
+    st.caption(f"Fuente: {'diccionario generado del corpus' if 'dicc_generado' in st.session_state else 'config/diccionario_parametros.yaml'} · {len(filas)} parámetros · dominios: {', '.join(sorted(cargar_dominios().keys()))}")
+
+
+def _auditoria_ingesta(extraccion_vivo: bool) -> None:
+    """Auditoría de ingesta (paso 2, expander): celdas huérfanas y self-test."""
+    st.markdown(
+        "El motor **solo puede detectar** un parámetro si el diccionario conoce sus "
+        "sinónimos. Si falta uno, la ingesta no lo encuentra y el **impacto se pierde en "
+        "silencio**. Esta sección verifica el diccionario en dos niveles."
+    )
+    dicc = _extraccion_dicc()
+    textos_docs = {}
+    for _, row in cargar_registro().iterrows():
+        with open(os.path.join(ROOT, "corpus", "docs", row["archivo"]), encoding="utf-8") as f:
+            textos_docs[row["doc_number"]] = f.read()
+
+    usar_llm = auditor.hay_llm()
+    resultados = auditor.auditar_corpus(textos_docs, dicc, usar_llm=usar_llm)
+    n_huerfanas = sum(r["n_huerfanas"] for r in resultados)
+    c1a, c2a = st.columns(2)
+    c1a.metric("Documentos con celdas huérfanas", len(resultados))
+    c2a.metric("Celdas sin mapear al diccionario", n_huerfanas)
+
+    if resultados:
+        for resumen in sorted(resultados, key=lambda r: r["doc_number"]):
+            with st.expander(f"{resumen['doc_number']} — {resumen['n_huerfanas']} celda(s) sin mapear"):
+                for h in resumen["huerfanas"]:
+                    sup = h.get("sugerencia")
+                    if sup:
+                        origen = "🤖 LLM" if sup.get("origen") == "llm" else "🔤 léxico"
+                        st.markdown(
+                            f"- **`{h['celda']}`** = {h['valor']} {h['unidad']}".strip()
+                            + f" → sugiere `{sup['codigo']}` ({sup['nombre']}) con sinónimo "
+                            f"«{sup['sinonimo_sugerido']}» · _{origen}_"
+                        )
+                    else:
+                        st.markdown(
+                            f"- **`{h['celda']}`** = {h['valor']} {h['unidad']}".strip()
+                            + " → sin candidato en el diccionario (revisión manual)"
+                        )
+    else:
+        st.success("Todas las celdas de la sección 4 mapean al diccionario. Sin celdas huérfanas.")
+
+    st.markdown("### ¿Qué impacto se perdería si faltara un parámetro?")
+    if not corpus_listo():
+        st.info("Para el self-test primero **procesa el corpus** (botones de arriba).")
+    elif st.button("Simular diccionario incompleto", key="btn_self_test"):
+        dicc_roto = auditor.variante_sin_parametro(_extraccion_dicc(), "P-CAP-001")
+        resultados_roto = auditor.auditar_corpus(textos_docs, dicc_roto, usar_llm=usar_llm)
+        n_roto = sum(r["n_huerfanas"] for r in resultados_roto)
+        nuevas = sorted(
+            (h for r in resultados_roto for h in r["huerfanas"]
+             if h["celda"] not in {x["celda"] for r2 in resultados for x in r2["huerfanas"]}),
+            key=lambda h: h["celda"],
+        )
+        c1b, c2b = st.columns(2)
+        c1b.metric("Celdas huérfanas (diccionario completo)", n_huerfanas)
+        c2b.metric("Celdas huérfanas (sin P-CAP-001)", n_roto, delta=f"+{n_roto - n_huerfanas}",
+                   delta_color="inverse")
+        if nuevas:
+            st.warning("**Celdas que quedaron sin reconocer** al quitar P-CAP-001:")
+            for h in nuevas:
+                sup = h.get("sugerencia")
+                suf = (f" → sugiere `{sup['codigo']}` («{sup['sinonimo_sugerido']}»)" if sup else "")
+                st.markdown(f"- **`{h['celda']}`** = {h['valor']} {h['unidad']}".strip() + suf)
+
+        fichas_ok = cargar_fichas(extraccion_vivo)
+        fichas_roto = extraer_fichas_corpus(diccionario=dicc_roto)
+        g_ok = cargar_grafo(extraccion_vivo)
+        ev_ok = Motor(fichas_ok, g_ok).evaluar(cargar_cambio("CHG-DEMO-03"))
+        ev_roto = Motor(fichas_roto, g_ok).evaluar(cargar_cambio("CHG-DEMO-03"))
+        dentro_ok = {r.doc_number for r in ev_ok.resultados if r.estado in ("DENTRO", "REVISAR")}
+        dentro_roto = {r.doc_number for r in ev_roto.resultados if r.estado in ("DENTRO", "REVISAR")}
+        perdidos = sorted(dentro_ok - dentro_roto)
+        c1c, c2c = st.columns(2)
+        c1c.metric("Impactos detectados (completo)", len(dentro_ok))
+        c2c.metric("Impactos detectados (incompleto)", len(dentro_roto),
+                   delta=f"{len(dentro_roto) - len(dentro_ok)}", delta_color="inverse")
+        if perdidos:
+            st.error(
+                f"**Impacto perdido por ingesta incompleta:** `{perdidos[0]}` "
+                "(PRJ-3400-PRO-ESP-0005, que definía la capacidad de tratamiento) dejó de "
+                f"detectarse. El motor pasó de {len(dentro_ok)} a {len(dentro_roto)} "
+                "documentos impactados."
+            )
+        st.caption(
+            "Sin esta auditoría, la pérdida pasaría desapercibida: el resto de los resultados "
+            "se ve idéntico. La auditoría hace **visible el costo** de un diccionario incompleto."
+        )
+
+
+def paso_2_preparar_base() -> None:
+    st.header("Paso 2 · Preparar la base documental")
+    st.markdown(
+        "Los **16 documentos crudos** ya están en tu repositorio (`corpus/docs/`). Para que "
+        "el motor pueda evaluar hay que **procesar la base**: generar el diccionario de "
+        "parámetros (el auditor escanea los documentos y propone qué parámetros y con qué "
+        "sinónimos aparecen) y luego extraer las fichas + construir el grafo + precomputar "
+        "embeddings. Es determinista, offline y tarda segundos."
+    )
+
+    demo = estado_demo()
+    if not demo["diccionario_generado"]:
+        if st.button("1 · Generar diccionario", type="primary", key="btn_diccionario",
+                     help="El auditor escanea los documentos crudos y propone parámetros y sinónimos"):
+            res = auditor.generar_diccionario_desde_corpus(usar_llm=auditor.hay_llm())
+            st.session_state["dicc_generado"] = res
+            demo["diccionario_generado"] = True
+            st.success(f"✓ Diccionario generado: {len(res['diccionario'])} parámetros, {len(res['huerfanas'])} celdas sin mapear.")
+            st.rerun()
+    else:
+        st.success("✓ Diccionario generado")
+        if not demo["corpus_procesado"]:
+            if st.button("2 · Procesar documentos", type="primary", key="btn_procesar",
+                         help="Extrae fichas, construye el grafo y precomputa embeddings"):
+                try:
+                    dicc = st.session_state.get("dicc_generado", {}).get("diccionario")
+                    resumen = procesar_documentos(dicc)
+                    demo["corpus_procesado"] = True
+                    st.success(f"✓ Corpus procesado: {resumen}")
+                except RuntimeError as e:
+                    st.error(str(e))
+                st.rerun()
+        else:
+            st.success("✓ Corpus procesado")
+
+    if not demo["corpus_procesado"]:
+        st.caption("¿No quieres construirlo en vivo? Respaldo discreto:")
+        if st.button("Cargar línea base precomputada", key="btn_precargar",
+                     help="Atajo: restaura la línea base precomputada (fichas + grafo + embeddings)"):
+            demo["diccionario_generado"] = True
+            demo["corpus_procesado"] = True
+            st.session_state.pop("dicc_generado", None)
+            st.rerun()
+
+    st.divider()
+    st.subheader("Diccionario de parámetros — el catálogo que gobierna la ingesta")
+    _mostrar_diccionario()
+
+    if corpus_listo():
+        st.divider()
+        st.subheader("Grafo de gobernanza — el resultado de la ingesta")
+        st.caption(
+            "El grafo se construye leyendo cada documento: qué parámetros define o usa, "
+            "qué normas cita y a qué otros documentos referencia. Es la base sobre la que "
+            "el motor propaga el impacto."
+        )
+        grafo = cargar_grafo(extraccion_vivo)
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Documentos", sum(1 for _, d in grafo.grafo.nodes(data=True) if d.get("tipo") == "documento"))
+        m2.metric("Parámetros", sum(1 for _, d in grafo.grafo.nodes(data=True) if d.get("tipo") == "parametro"))
+        m3.metric("Normas", sum(1 for _, d in grafo.grafo.nodes(data=True) if d.get("tipo") == "norma"))
+        m4.metric("Relaciones", grafo.grafo.number_of_edges())
+        vista = st.radio(
+            "Vista del grafo",
+            ["Completa (ingesta): documentos, parámetros, normas y relaciones", "Simplificada: solo documentos y referencias"],
+            horizontal=True,
+        )
+        st.graphviz_chart(dot_grafo(completo=vista.startswith("Completa")))
+        leyenda_grafo()
+    else:
+        st.info("El grafo se construye al **procesar el corpus** (botones de arriba).")
+
+    with st.expander("Auditoría de ingesta (avanzado) · ¿qué pasa si el diccionario está incompleto?"):
+        _auditoria_ingesta(extraccion_vivo)
+
+    with st.expander("Cómo funciona por dentro · la ingesta"):
+        st.markdown(
+            "**Diccionario:** el catálogo de parámetros gobernables. Cada entrada tiene "
+            "código, nombre, dominio, unidad y **sinónimos** (las formas en que el parámetro "
+            "aparece escrito). Si falta un sinónimo, la ingesta no lo detecta y el impacto "
+            "se pierde en silencio (por eso existe la auditoría).\n\n"
+            "**Ingesta (etapa 3):** `src/extraccion.py` cruza el texto contra los sinónimos "
+            "y produce una **ficha** por documento: parámetros que define, parámetros que usa, "
+            "normas citadas y documentos referenciados. Determinista, sin LLM.\n\n"
+            "**Grafo (etapa 4):** `src/grafo.py` monta las fichas en un grafo dirigido de "
+            "gobernanza. Es lo que permite detectar impacto **sin huella textual**: aunque un "
+            "plano no mencione el coeficiente sísmico, si referencia una memoria que sí lo "
+            "usa, queda alcanzado por herencia."
+        )
+
+
+# ── Paso 3 · Capa texto ─────────────────────────────────────────────────
+def _mostrar_metodo(change_id: str, metodo: str, docs, etiqueta: str) -> None:
+    m = _metricas_metodo(change_id, docs)
+    st.markdown(f"#### {etiqueta} — {len(docs)} documento(s)")
+    st.write("`" + "`, `".join(sorted(docs)) + "`")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Recall", f"{m['recall']:.0%}")
+    c2.metric("Precisión", f"{m['precision']:.0%}")
+    c3.metric("No ve (relevantes que escapan)", len(m["perdidos"]))
+    c4.metric("Falsos positivos", len(m["fp"]))
+    if m["fp"]:
+        st.caption("Falsos positivos (mencionan la palabra pero NO están afectados): "
+                   + ", ".join(f"`{d}`" for d in m["fp"]))
+    if m["perdidos"]:
+        st.caption("No ve (impactados que escapan al texto): "
+                   + ", ".join(f"`{d}`" for d in m["perdidos"]))
+
+
+def _revelar_apuesta(change_id: str, n_k: int, n_s: int) -> None:
+    demo = estado_demo()
+    apuesta = demo["apuesta"]
+    gt = cargar_ground_truth()
+    gt = gt[(gt["change_id"] == change_id) & (gt["estado_esperado"].isin(["DENTRO", "REVISAR"]))]
+    reales = len(gt)
+    if apuesta is None:
+        st.info("Aún no hiciste tu apuesta (paso 1). Volveré a mostrarla aquí cuando la fijes.")
+        return
+    st.markdown(
+        f"### Tu apuesta vs el texto\n\n"
+        f"**Apuesta del gestor:** {apuesta} · **Palabra clave:** {n_k} · "
+        f"**Semántica:** {n_s} · **Impactados reales (ground truth):** {reales}\n\n"
+        "La búsqueda de texto solo ve lo que está **escrito**. Los documentos que faltan "
+        "**no mencionan el cambio** en su texto: su impacto se *hereda*. ¿Te sientes cubierto?"
+    )
+
+
+def paso_3_capa_texto() -> None:
+    st.header("Paso 3 · Capa texto: la búsqueda de conceptos")
+    if not corpus_listo():
+        st.warning("El corpus aún **no está procesado**. Ve al **paso 2 · Preparar la base** y procesa los documentos.")
+        return
+    demo = estado_demo()
+    cambio_id = demo["cambio"]
+    cambio = cargar_cambio(cambio_id)
+    st.markdown(
+        f"Evaluamos **{cambio_id}** con métodos que **solo leen texto**. Primero la palabra "
+        "clave (lo que está escrito literalmente), luego la semántica (similitud conceptual). "
+        "Vas a ver **qué se pierde** cuando solo se busca por texto."
+    )
+
+    if st.button("1 · Búsqueda por palabra clave", type="primary", key="btn_kw"):
+        with st.status("Buscando términos del cambio en cada documento…", expanded=False) as sts:
+            k = list(baseline.buscar_palabra_clave(cambio_id)["doc_number"])
+            sts.update(label=f"Palabra clave: {len(k)} documentos", state="complete")
+        st.session_state[f"kw_{cambio_id}"] = k
+
+    k = st.session_state.get(f"kw_{cambio_id}")
+    if k is not None:
+        _mostrar_metodo(cambio_id, "keyword", k, "1 · Palabra clave")
+
+    if st.button("2 · Búsqueda semántica", type="primary", key="btn_sem"):
+        with st.status("Comparando similitud conceptual (embeddings/TF-IDF)…", expanded=False) as sts:
+            s = list(baseline.buscar_semantica(cambio_id, top_k=8)["doc_number"])
+            sts.update(label=f"Semántica: {len(s)} documentos", state="complete")
+        st.session_state[f"sem_{cambio_id}"] = s
+
+    s = st.session_state.get(f"sem_{cambio_id}")
+    if s is not None:
+        _mostrar_metodo(cambio_id, "semantica", s, "2 · Semántica")
+
+    if k is not None or s is not None:
+        n_k = len(k or [])
+        n_s = len(s or [])
+        _revelar_apuesta(cambio_id, n_k, n_s)
+
+        # Matriz de cobertura de los relevantes
+        gt = cargar_ground_truth()
+        gt = gt[(gt["change_id"] == cambio_id) & (gt["estado_esperado"].isin(["DENTRO", "REVISAR"]))]
+        filas = []
+        registro = cargar_registro().set_index("doc_number")
+        for _, row in gt.sort_values("doc_number").iterrows():
+            num = row["doc_number"]
+            filas.append({
+                "Documento": num,
+                "Tipo": TAXONOMIA.get(registro.loc[num, "tipo"], ""),
+                "Palabra clave": "✓" if num in set(k or []) else "—",
+                "Semántica": "✓" if num in set(s or []) else "—",
+                "Por qué el texto no lo ve": _explicar_perdida(num, row, cargar_fichas(extraccion_vivo), None, set(cambio.parametros_delta())),
+            })
+        st.subheader("Matriz de cobertura (documentos que deberían detectarse)")
+        st.dataframe(pd.DataFrame(filas), width="stretch", hide_index=True)
+        st.caption(
+            "✓ = el método detecta el documento; — = no lo detecta. La última columna explica "
+            "por qué la búsqueda textual lo pierde: el documento no menciona el parámetro y su "
+            "impacto se hereda por la cadena de referencias."
+        )
+
+        st.markdown(
+            "**La búsqueda no basta.** Los documentos marcados con **—** son exactamente los "
+            "que el texto no puede ver. En el **paso 4** el motor de reglas + grafo los alcanza."
+        )
+
+    with st.expander("Cómo funciona por dentro · capa texto"):
+        st.markdown(
+            "**Palabra clave:** busca los términos del delta (parámetros, sinónimos, norma) "
+            "dentro del texto literal de cada documento. Solo ve lo que está **escrito**.\n\n"
+            "**Semántica:** compara la descripción del cambio con cada documento por "
+            "**similitud conceptual** (embeddings; fallback TF-IDF offline). Ve más que la "
+            "palabra exacta, pero sigue siendo un método de *texto*: no conoce las relaciones "
+            "entre documentos.\n\n"
+            "Ambos se contrastan contra el **ground truth** conocido para calcular recall y "
+            "precisión."
+        )
+
+
+def _explicar_perdida(num: str, row_gt, fichas, ev, parametros_delta) -> str:
+    """Explica por qué un método no ve un documento relevante."""
+    partes = []
+    ficha = fichas.get(num)
+    menciona = False
+    if ficha:
+        for p in ficha.parametros_definidos + ficha.parametros_usados:
+            if p["codigo"] in parametros_delta:
+                menciona = True
+                break
+    if not menciona:
+        partes.append("no contiene los términos del cambio en su texto")
+    if row_gt.get("razon"):
+        partes.append(f"detalle: {row_gt['razon']}")
+    if not partes:
+        partes.append("no coincide con los términos de la consulta")
+    texto = "; ".join(partes)
+    if ev is not None:
+        r = next((x for x in ev.resultados if x.doc_number == num), None)
+        if r is not None and r.sin_huella_textual:
+            texto += ". El motor lo alcanza por **herencia en el grafo** (referencias), no por texto"
+    return texto
+
+
+# ── Paso 4 · Capa grafo ─────────────────────────────────────────────────
+def paso_4_capa_grafo() -> None:
+    st.header("Paso 4 · Capa grafo: motor de reglas + grafo")
+    if not corpus_listo():
+        st.warning("El corpus aún **no está procesado**. Ve al **paso 2 · Preparar la base** y procesa los documentos.")
+        return
+    demo = estado_demo()
+    cambio_id = demo["cambio"]
+    st.markdown(
+        f"Ahora la **capa grafo**: el motor no busca texto, **propaga** el impacto por la "
+        f"cadena de referencias y aplica reglas. Evaluamos **{cambio_id}** con el mismo motor "
+        "determinista que corre en producción."
+    )
+
+    if st.button("3 · Evaluar con el motor", type="primary", key="btn_motor"):
+        with st.status("Evaluando…", expanded=True) as sts:
+            ev = evaluar_motor(cambio_id, extraccion_vivo)
+            st.write("✓ Reglas deterministas aplicadas")
+            st.write("✓ Propagación en grafo (hasta 4 saltos)")
+            st.write(f"✓ Reglas curadas inter-disciplina ({len(ev.reglas_aplicadas)} en catálogo)")
+            st.write(f"✓ Cruces de contrato detectados: {len(ev.notificaciones_interfaz)} notificaciones")
+            sts.update(label=f"Evaluación {cambio_id} completada", state="complete")
+        st.session_state[f"ev_{cambio_id}"] = ev
+
+    ev = st.session_state.get(f"ev_{cambio_id}")
+    if ev is None:
+        st.info("Presiona **3 · Evaluar con el motor** para correr la capa grafo.")
+        return
+
+    resumen = ev.resumen()
+    nivel, color_nivel, pct = nivel_impacto(ev)
+
+    # ── Delta vs capa texto ──────────────────────────────────────────────
+    k = st.session_state.get(f"kw_{cambio_id}", [])
+    s = st.session_state.get(f"sem_{cambio_id}", [])
+    texto = set(k) | set(s)
+    motor_d = {r.doc_number for r in ev.resultados if r.estado in ("DENTRO", "REVISAR")}
+    solo_motor = sorted(motor_d - texto)
+    solo_texto = sorted(texto - motor_d)
+
+    st.subheader("Lo que el motor agrega sobre el texto")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Palabra clave", len(k), help="Capa 1")
+    c2.metric("Semántica", len(s), help="Capa 2")
+    c3.metric("Motor (DENTRO+REVISAR)", len(motor_d), delta=f"+{len(solo_motor)} vs texto", help="Capa 3")
+    c4.metric("Solo el motor", len(solo_motor), help="Documentos que ninguna búsqueda ve")
+    if solo_motor:
+        st.markdown("**Detectados solo por el motor** (herencia en el grafo): " + ", ".join(f"`{d}`" for d in solo_motor))
+    if solo_texto:
+        st.markdown("**La búsqueda incluía pero el motor descarta con razón** (distractores): " + ", ".join(f"`{d}`" for d in solo_texto))
+
+    # Métricas comparativas
+    st.subheader("Recall incremental por capa")
+    filas = []
+    for m, docs in (("Palabra clave", k), ("Semántica", s), ("Motor", sorted(motor_d))):
+        mm = _metricas_metodo(cambio_id, docs)
+        filas.append({"Capa": m, "Documentos": len(docs), "Recall": f"{mm['recall']:.0%}",
+                      "Precisión": f"{mm['precision']:.0%}", "No ve": len(mm["perdidos"]),
+                      "Falsos +": len(mm["fp"])})
+    st.dataframe(pd.DataFrame(filas), width="stretch", hide_index=True)
+    st.caption(
+        "La diferencia de ≥50 puntos de recall entre búsqueda (capas 1–2) y motor (capa 3) "
+        "es el **valor incremental** que la demo demuestra."
+    )
+
+    # ── Resultado tri-estado ─────────────────────────────────────────────
+    col_nivel, col_dist = st.columns([1, 2], gap="large")
+    with col_nivel:
+        st.markdown(
+            f"### Nivel de impacto\n"
+            f"<div style='border:2px solid {color_nivel}; border-radius:10px; "
+            f"padding:14px; text-align:center; background:{color_nivel}10;'>"
+            f"<span style='font-size:40px; font-weight:800; color:{color_nivel};'>"
+            f"{nivel}</span><br>"
+            f"<span style='font-size:14px; color:#555;'>{pct:.0%} de los documentos</span>"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+    with col_dist:
+        st.markdown("### Distribución del impacto")
+        c1, c2, c3 = st.columns(3)
+        c1.metric("DENTRO", resumen["DENTRO"], help=ESTADOS_EXPLICACION["DENTRO"])
+        c2.metric("REVISAR", resumen["REVISAR"], help=ESTADOS_EXPLICACION["REVISAR"])
+        c3.metric("FUERA", resumen["FUERA"], help=ESTADOS_EXPLICACION["FUERA"])
+        st.progress(
+            (resumen["DENTRO"] + resumen["REVISAR"]) / resumen["total"] if resumen["total"] else 0,
+            text=f"Documentos afectados vs total ({resumen['total']} documentos)",
+        )
+
+    with st.expander("¿Qué significa DENTRO / REVISAR / FUERA?"):
+        for estado, texto in ESTADOS_EXPLICACION.items():
+            st.markdown(f"**{badge(estado)}** — {texto}")
+
+    if ev.notificaciones_interfaz:
+        st.warning(f"⚠ Se detectaron {len(ev.notificaciones_interfaz)} cruces de contrato hacia C-02.")
+        for n in ev.notificaciones_interfaz:
+            st.write(f"  ⚑ **{n['doc_number']}** — {n['direccion']} ({n['estado']})")
+
+    st.subheader("Resultados del motor")
+    render_tabla_resultados(ev)
+
+    st.subheader("Explicación por documento")
+    st.caption("Selecciona un documento para entender **por qué** el motor lo incluye o lo descarta.")
+    detalle = st.selectbox(
+        "Documento",
+        sorted(r.doc_number for r in ev.resultados),
+        label_visibility="collapsed",
+        key="sel_detalle",
+    )
+    r = next(x for x in ev.resultados if x.doc_number == detalle)
+    explicar_detalle(r, ev, cargar_registro().set_index("doc_number"))
+
+    with st.expander("Cómo funciona por dentro · el motor"):
+        st.markdown(
+            "El motor (`src/motor.py`) corre en cinco pasos:\n"
+            "1. Reglas deterministas (RT-1, RT-3, RT-4, RT-5).\n"
+            "2. Propagación por `REFERENCIA` hasta 4 saltos (RT-6).\n"
+            "3. Reglas curadas de experto (RT-7-xxx).\n"
+            "4. El resto = **FUERA** con razón registrada.\n"
+            "5. Cruces de contrato → notificaciones de interfaz (RT-9).\n\n"
+            "El `alcance_declarado` es **semilla**, nunca filtro: por eso el motor alcanza "
+            "documentos de C-02 aunque el experto declaró solo C-01."
+        )
+
+
+# ── Paso 5 · Capa experto ───────────────────────────────────────────────
+OPCIONES_DECISION = ["Confirmar impacto", "Descartar"]
+
+
+def paso_5_capa_experto() -> None:
+    st.header("Paso 5 · Capa experto: adjudicación")
+    if not corpus_listo():
+        st.warning("El corpus aún **no está procesado**. Ve al **paso 2 · Preparar la base** y procesa los documentos.")
+        return
+    demo = estado_demo()
+    cambio_id = demo["cambio"]
+    ev = st.session_state.get(f"ev_{cambio_id}") or evaluar_motor(cambio_id, extraccion_vivo)
+    estado = estado_demo()
+
+    st.markdown(
+        "Ahora actúas como **gestor de proyecto** con los especialistas: revisas **documento "
+        "por documento** la propuesta del motor y decides si **confirmas o descartas** el "
+        "impacto. Esta adjudicación **no modifica el corpus** (es una simulación del flujo de "
+        "revisión): sirve para validar que el resultado es defendible."
+    )
+
+    # ── Tabla editable de adjudicación uno a uno ─────────────────────────
+    registro = cargar_registro().set_index("doc_number")
+    filas = []
+    for r in sorted(ev.resultados, key=lambda r: (r.estado != "DENTRO", r.doc_number)):
+        fila = registro.loc[r.doc_number]
+        default = "Confirmar impacto" if r.estado in ("DENTRO", "REVISAR") else "Descartar"
+        evidencia = r.evidencia or "—"
+        filas.append({
+            "Documento": r.doc_number,
+            "Especialidad": fila["especialidad"],
+            "Tipo": TAXONOMIA.get(fila["tipo"], fila["tipo"]),
+            "Estado motor": r.estado,
+            "Regla": r.regla,
+            "Evidencia": evidencia[:90] + ("…" if len(evidencia) > 90 else ""),
+            "Decisión del experto": default,
+        })
+    df_adj = pd.DataFrame(filas)
+
+    decisiones = st.data_editor(
+        df_adj,
+        key=f"adj_{cambio_id}",
+        hide_index=True,
+        width="stretch",
+        disabled=["Documento", "Especialidad", "Tipo", "Estado motor", "Regla", "Evidencia"],
+        column_config={
+            "Documento": st.column_config.TextColumn("Documento", width="medium"),
+            "Evidencia": st.column_config.TextColumn("Evidencia", width="large"),
+            "Decisión del experto": st.column_config.SelectboxColumn(
+                "Decisión del experto", options=OPCIONES_DECISION, width="medium", required=True
+            ),
+        },
+    )
+
+    # ── Creación de regla en vivo RT-7-003 ───────────────────────────────
+    confirmados_manual = decisiones.loc[
+        (decisiones["Decisión del experto"] == "Confirmar impacto") &
+        (decisiones["Documento"].isin([r.doc_number for r in ev.resultados if r.estado == "FUERA"])),
+        "Documento",
+    ].tolist()
+    if (
+        "PRJ-3400-MEC-DTS-0118" in confirmados_manual
+        and cambio_id == "CHG-DEMO-01"
+        and not estado["rt7_003_creada"]
+    ):
+        st.info(
+            "Detectamos un patrón en tu adjudicación: confirmaste el impacto de un "
+            "**datasheet de equipo con anclaje** (MEC-DTS-0118) que el motor había "
+            "descartado, en un cambio del dominio **estructural**."
+        )
+        c1, c2 = st.columns(2)
+        if c1.button("Crear regla RT-7-003", type="primary", key="btn_crear_rt7"):
+            estado["rt7_003_creada"] = True
+            ev = evaluar_motor(cambio_id, extraccion_vivo)
+            st.session_state[f"ev_{cambio_id}"] = ev
+            st.success("RT-7-003 creada y re-evaluación completada.")
+            st.rerun()
+        c2.button("Ahora no", key="btn_no_ahora")
+    if estado["rt7_003_creada"]:
+        st.markdown("✅ **RT-7-003 activa:** *«En cambios del dominio estructural, los datasheets de equipos con anclaje entran en revisión»*")
+
+    # ── Validación de las decisiones del experto ─────────────────────────
+    st.subheader("Validar decisiones")
+    c_v, c_r = st.columns([1, 2])
+    if c_v.button("Validar mis decisiones", type="primary", key="btn_validar"):
+        gt = cargar_ground_truth()
+        gt = gt[gt["change_id"] == cambio_id].set_index("doc_number")
+        aciertos = 0
+        detalle = []
+        for _, row in decisiones.iterrows():
+            num = row["Documento"]
+            esperado = gt.loc[num, "estado_esperado"]
+            decisión = row["Decisión del experto"]
+            ok = (decisión == "Confirmar impacto") == (esperado in ("DENTRO", "REVISAR"))
+            aciertos += 1 if ok else 0
+            detalle.append({
+                "Documento": num,
+                "Tu decisión": decisión,
+                "Esperado": esperado,
+                "Resultado": "✓" if ok else "✗",
+                "Comentario": "" if ok else ("Confirmaste un documento que el ground truth marca FUERA." if decisión == "Confirmar impacto" else "Descartaste un documento impactado."),
+            })
+        total = len(decisiones)
+        pct = aciertos / total if total else 0
+        st.session_state[f"validacion_{cambio_id}"] = {"aciertos": aciertos, "total": total, "pct": pct, "detalle": detalle}
+        st.rerun()
+
+    valid = st.session_state.get(f"validacion_{cambio_id}")
+    if valid:
+        v1, v2, v3 = st.columns(3)
+        v1.metric("Decisiones acertadas", f"{valid['aciertos']}/{valid['total']}")
+        v2.metric("Coherencia con ground truth", f"{valid['pct']:.0%}")
+        v3.metric("Estado", "✓ Validada" if valid["pct"] == 1.0 else "⚠ Revisar")
+        st.dataframe(pd.DataFrame(valid["detalle"]), width="stretch", hide_index=True)
+        st.caption(
+            "La validación compara tu decisión contra el **ground truth** del corpus. "
+            "Es una revisión simulada: **no se modifica ningún documento**."
+        )
+
+    # ── Validación automática contra ground truth ────────────────────────
+    st.subheader("Validación del motor contra ground truth")
+    gt = cargar_ground_truth()
+    gt = gt[gt["change_id"] == cambio_id]
+    relevantes = gt[gt["estado_esperado"].isin(["DENTRO", "REVISAR"])]
+    dent = {r.doc_number for r in ev.resultados if r.estado == "DENTRO"}
+    rev = {r.doc_number for r in ev.resultados if r.estado == "REVISAR"}
+    correctos = {r.doc_number for r in ev.resultados if r.estado != "FUERA"} == set(relevantes["doc_number"])
+    r1, r2, r3 = st.columns(3)
+    r1.metric("Recall global", f"{len(dent & set(relevantes['doc_number']))}/{len(relevantes)}")
+    r2.metric("FUERA con razón", f"{len([r for r in ev.resultados if r.estado == 'FUERA'])}/4" if cambio_id == "CHG-DEMO-01" else "—")
+    r3.metric("Coincidencia ground truth", "✓" if correctos else "✗")
+
+    por_rol = {
+        "Herencia sin huella textual": {"PRJ-3400-EST-PLA-0210", "PRJ-3400-CIV-PLA-0231", "PRJ-3400-EST-MTO-0301", "PRJ-3400-PIP-PLA-0245"},
+        "Segunda ola inter-disciplina": {"PRJ-3400-PIP-ESP-0031"},
+        "Cruces de contrato": {n["doc_number"] for n in ev.notificaciones_interfaz},
+    }
+    for rol_nombre, docs in por_rol.items():
+        ok = docs <= (dent | rev)
+        st.write(f"{rol_nombre}: {'✓' if ok else '✗'} ({len(docs & (dent | rev))}/{len(docs)})")
+
+    # Matriz de cruce entre contratos
+    st.subheader("Matriz de cruce entre contratos")
+    dentro_c02 = [r.doc_number for r in ev.resultados if r.estado in ("DENTRO", "REVISAR") and r.contrato == "C-02"]
+    st.table(pd.DataFrame(
+        [["**C-01**", "9", f"**{len(dentro_c02)}**"]],
+        columns=["", "→ C-01", "→ C-02"],
+    ))
+
+
+# ── Paso 6 · Cierre ─────────────────────────────────────────────────────
+def paso_6_cierre() -> None:
+    st.header("Paso 6 · Cierre")
+    demo = estado_demo()
+    cambio_id = demo["cambio"]
+
+    st.subheader("Probar otro cambio (M4 · el mecanismo es general)")
+    st.markdown(
+        "El motor no está fijo a un solo tipo de cambio: otro gatillo produce un conjunto de "
+        "impacto **distinto** sin modificar una sola línea de código."
+    )
+    c1, c2 = st.columns(2)
+    if c1.button("Recorrer con CHG-DEMO-02 (geotécnico)", key="btn_chg02",
+                 help="Reinicia el recorrido con el cambio geotécnico para rehacer tu apuesta"):
+        demo["cambio"] = "CHG-DEMO-02"
+        demo["paso"] = 1
+        st.rerun()
+    if c2.button("Recorrer con CHG-DEMO-03 (capacidad)", key="btn_chg03",
+                 help="Reinicia el recorrido con el cambio de capacidad"):
+        demo["cambio"] = "CHG-DEMO-03"
+        demo["paso"] = 1
+        st.rerun()
+
+    st.divider()
+    st.subheader("Los 4 mensajes de la demo")
+    ev = st.session_state.get(f"ev_{cambio_id}")
+    k = st.session_state.get(f"kw_{cambio_id}", [])
+    s = st.session_state.get(f"sem_{cambio_id}", [])
+
+    mm_k = _metricas_metodo(cambio_id, k)
+    mm_s = _metricas_metodo(cambio_id, s)
+    mm_m = _metricas_metodo(cambio_id, [r.doc_number for r in ev.resultados if r.estado != "FUERA"]) if ev else None
+
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown(
+            "**M1 · La búsqueda no basta** — el impacto heredado es invisible al texto.\n\n"
+            f"Recall: palabra clave **{mm_k['recall']:.0%}** → semántica **{mm_s['recall']:.0%}** → "
+            f"motor **{mm_m['recall']:.0%}**" if ev else
+            "Corre la **capa grafo** (paso 4) para ver los recalls."
+        )
+        st.markdown(
+            "**M3 · Cada conclusión es auditable** — cada DENTRO llega con regla, ruta de "
+            "propagación y evidencia citada (paso 4)."
+        )
+    with c2:
+        n_inter = len(ev.notificaciones_interfaz) if ev else 0
+        st.markdown(
+            f"**M2 · El impacto cruza contratos** — {n_inter} notificación(es) de interfaz "
+            f"hacia C-02, fuera del alcance declarado por el experto."
+        )
+        st.markdown(
+            "**M4 · El mecanismo es general** — usa los botones de arriba para recorrer otro "
+            "cambio y ver un conjunto distinto."
+        )
+
+    st.divider()
+    with st.expander("Herramientas libres · Consulta en lenguaje natural", expanded=False):
+        _render_consulta_libre(extraccion_vivo)
+
+    st.divider()
+    st.markdown("### ¿Volver a empezar?")
+    st.markdown(
+        "**Reiniciar demo** (barra lateral) vuelve al paso 0 con estado limpio: apuesta, "
+        "evaluaciones y RT-7-003 eliminados."
+    )
+
+
+# ── Main ────────────────────────────────────────────────────────────────
+bar_superior = st.columns([3, 1], vertical_alignment="center")
+with bar_superior[0]:
+    st.title("Evaluador de Impacto")
+    st.caption("Área 3400 — Flotación · motor de reglas + grafo de gobernanza documental")
+with bar_superior[1]:
+    st.markdown(
+        "<div style='text-align:right'>"
+        "<span style='font-size:2rem'>👤</span><br>"
+        "<b>Gestor de proyecto</b><br>"
+        "<span style='color:#888'>contrato C-01 · confirma impacto con especialistas</span>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+_demo = estado_demo()
+_paso = _demo["paso"]
+
+if _paso == 0:
+    paso_0_escenario()
+elif _paso == 1:
+    paso_1_cambio()
+elif _paso == 2:
+    paso_2_preparar_base()
+elif _paso == 3:
+    paso_3_capa_texto()
+elif _paso == 4:
+    paso_4_capa_grafo()
+elif _paso == 5:
+    paso_5_capa_experto()
+else:
+    paso_6_cierre()
+
+# ── Navegación Anterior / Siguiente ─────────────────────────────────────
+_c_nav = st.columns([1, 2, 1])
+with _c_nav[0]:
+    if _paso > 0:
+        if st.button("← Anterior", key="btn_anterior"):
+            _demo["paso"] = _paso - 1
+            st.rerun()
+with _c_nav[2]:
+    if _paso < len(PASOS) - 1:
+        if st.button("Siguiente →", type="primary", key="btn_siguiente"):
+            _demo["paso"] = _paso + 1
+            st.rerun()

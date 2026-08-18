@@ -1,0 +1,531 @@
+{
+  "nodos": [
+    {
+      "nodo": "doc:PRJ-0000-EST-CRD-0001",
+      "tipo": "documento",
+      "doc_number": "PRJ-0000-EST-CRD-0001"
+    },
+    {
+      "nodo": "doc:PRJ-0000-CIV-CRD-0001",
+      "tipo": "documento",
+      "doc_number": "PRJ-0000-CIV-CRD-0001"
+    },
+    {
+      "nodo": "doc:PRJ-3400-EST-ESP-0011",
+      "tipo": "documento",
+      "doc_number": "PRJ-3400-EST-ESP-0011"
+    },
+    {
+      "nodo": "doc:PRJ-3400-CIV-ESP-0021",
+      "tipo": "documento",
+      "doc_number": "PRJ-3400-CIV-ESP-0021"
+    },
+    {
+      "nodo": "doc:PRJ-3400-EST-MCA-0042",
+      "tipo": "documento",
+      "doc_number": "PRJ-3400-EST-MCA-0042"
+    },
+    {
+      "nodo": "doc:PRJ-3400-CIV-MCA-0055",
+      "tipo": "documento",
+      "doc_number": "PRJ-3400-CIV-MCA-0055"
+    },
+    {
+      "nodo": "doc:PRJ-3400-EST-PLA-0210",
+      "tipo": "documento",
+      "doc_number": "PRJ-3400-EST-PLA-0210"
+    },
+    {
+      "nodo": "doc:PRJ-3400-CIV-PLA-0231",
+      "tipo": "documento",
+      "doc_number": "PRJ-3400-CIV-PLA-0231"
+    },
+    {
+      "nodo": "doc:PRJ-3400-EST-MTO-0301",
+      "tipo": "documento",
+      "doc_number": "PRJ-3400-EST-MTO-0301"
+    },
+    {
+      "nodo": "doc:PRJ-3400-PIP-ESP-0031",
+      "tipo": "documento",
+      "doc_number": "PRJ-3400-PIP-ESP-0031"
+    },
+    {
+      "nodo": "doc:PRJ-3400-PIP-PLA-0245",
+      "tipo": "documento",
+      "doc_number": "PRJ-3400-PIP-PLA-0245"
+    },
+    {
+      "nodo": "doc:PRJ-3400-MEC-DTS-0118",
+      "tipo": "documento",
+      "doc_number": "PRJ-3400-MEC-DTS-0118"
+    },
+    {
+      "nodo": "doc:PRJ-0000-AMB-FIL-0003",
+      "tipo": "documento",
+      "doc_number": "PRJ-0000-AMB-FIL-0003"
+    },
+    {
+      "nodo": "doc:PRJ-3400-PRO-ESP-0005",
+      "tipo": "documento",
+      "doc_number": "PRJ-3400-PRO-ESP-0005"
+    },
+    {
+      "nodo": "doc:PRJ-3500-EST-MCA-0080",
+      "tipo": "documento",
+      "doc_number": "PRJ-3500-EST-MCA-0080"
+    },
+    {
+      "nodo": "doc:PRJ-3400-GEO-MCA-0061",
+      "tipo": "documento",
+      "doc_number": "PRJ-3400-GEO-MCA-0061"
+    },
+    {
+      "nodo": "param:P-SIS-003",
+      "tipo": "parametro",
+      "codigo": "P-SIS-003"
+    },
+    {
+      "nodo": "param:P-SIS-005",
+      "tipo": "parametro",
+      "codigo": "P-SIS-005"
+    },
+    {
+      "nodo": "param:P-MAT-001",
+      "tipo": "parametro",
+      "codigo": "P-MAT-001"
+    },
+    {
+      "nodo": "norma:NCh2369:2003",
+      "tipo": "norma",
+      "codigo": "NCh2369:2003"
+    },
+    {
+      "nodo": "norma:NCh433:1996",
+      "tipo": "norma",
+      "codigo": "NCh433:1996"
+    },
+    {
+      "nodo": "norma:AISC360-16",
+      "tipo": "norma",
+      "codigo": "AISC360-16"
+    },
+    {
+      "nodo": "param:P-GEO-001",
+      "tipo": "parametro",
+      "codigo": "P-GEO-001"
+    },
+    {
+      "nodo": "param:P-MAT-002",
+      "tipo": "parametro",
+      "codigo": "P-MAT-002"
+    },
+    {
+      "nodo": "norma:NCh1537",
+      "tipo": "norma",
+      "codigo": "NCh1537"
+    },
+    {
+      "nodo": "norma:AWSD1.1",
+      "tipo": "norma",
+      "codigo": "AWSD1.1"
+    },
+    {
+      "nodo": "norma:ACI318-19",
+      "tipo": "norma",
+      "codigo": "ACI318-19"
+    },
+    {
+      "nodo": "param:P-PIP-001",
+      "tipo": "parametro",
+      "codigo": "P-PIP-001"
+    },
+    {
+      "nodo": "norma:ASMEB31.3",
+      "tipo": "norma",
+      "codigo": "ASMEB31.3"
+    },
+    {
+      "nodo": "param:P-MEC-001",
+      "tipo": "parametro",
+      "codigo": "P-MEC-001"
+    },
+    {
+      "nodo": "param:P-MEC-002",
+      "tipo": "parametro",
+      "codigo": "P-MEC-002"
+    },
+    {
+      "nodo": "param:P-PRO-001",
+      "tipo": "parametro",
+      "codigo": "P-PRO-001"
+    },
+    {
+      "nodo": "norma:ISO281",
+      "tipo": "norma",
+      "codigo": "ISO281"
+    },
+    {
+      "nodo": "param:P-AMB-001",
+      "tipo": "parametro",
+      "codigo": "P-AMB-001"
+    },
+    {
+      "nodo": "norma:ISO45001",
+      "tipo": "norma",
+      "codigo": "ISO45001"
+    },
+    {
+      "nodo": "param:P-CAP-001",
+      "tipo": "parametro",
+      "codigo": "P-CAP-001"
+    },
+    {
+      "nodo": "param:P-GEO-002",
+      "tipo": "parametro",
+      "codigo": "P-GEO-002"
+    },
+    {
+      "nodo": "norma:ASTMD1586",
+      "tipo": "norma",
+      "codigo": "ASTMD1586"
+    },
+    {
+      "nodo": "norma:ASTMD2487",
+      "tipo": "norma",
+      "codigo": "ASTMD2487"
+    }
+  ],
+  "aristas": [
+    {
+      "origen": "doc:PRJ-0000-EST-CRD-0001",
+      "destino": "param:P-SIS-003",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-0000-EST-CRD-0001",
+      "destino": "param:P-SIS-005",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-0000-EST-CRD-0001",
+      "destino": "norma:NCh2369:2003",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-0000-EST-CRD-0001",
+      "destino": "norma:NCh433:1996",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-0000-EST-CRD-0001",
+      "destino": "norma:AISC360-16",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-0000-EST-CRD-0001",
+      "destino": "doc:PRJ-0000-CIV-CRD-0001",
+      "tipo": "REFERENCIA",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-0000-EST-CRD-0001",
+      "destino": "doc:PRJ-3400-EST-ESP-0011",
+      "tipo": "REFERENCIA",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-0000-EST-CRD-0001",
+      "destino": "doc:PRJ-3400-EST-MCA-0042",
+      "tipo": "REFERENCIA",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-0000-CIV-CRD-0001",
+      "destino": "param:P-GEO-001",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-0000-CIV-CRD-0001",
+      "destino": "param:P-MAT-002",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-0000-CIV-CRD-0001",
+      "destino": "norma:NCh1537",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-0000-CIV-CRD-0001",
+      "destino": "doc:PRJ-3400-CIV-ESP-0021",
+      "tipo": "REFERENCIA",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-0000-CIV-CRD-0001",
+      "destino": "doc:PRJ-3400-CIV-MCA-0055",
+      "tipo": "REFERENCIA",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-EST-ESP-0011",
+      "destino": "param:P-SIS-003",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-EST-ESP-0011",
+      "destino": "param:P-MAT-001",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-EST-ESP-0011",
+      "destino": "norma:AISC360-16",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-EST-ESP-0011",
+      "destino": "norma:AWSD1.1",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-EST-ESP-0011",
+      "destino": "doc:PRJ-3400-EST-MCA-0042",
+      "tipo": "REFERENCIA",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-CIV-ESP-0021",
+      "destino": "param:P-GEO-001",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-CIV-ESP-0021",
+      "destino": "param:P-MAT-002",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-CIV-ESP-0021",
+      "destino": "norma:ACI318-19",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-CIV-ESP-0021",
+      "destino": "doc:PRJ-3400-CIV-MCA-0055",
+      "tipo": "REFERENCIA",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-EST-MCA-0042",
+      "destino": "norma:NCh2369:2003",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-EST-MCA-0042",
+      "destino": "doc:PRJ-3400-EST-PLA-0210",
+      "tipo": "REFERENCIA",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-CIV-MCA-0055",
+      "destino": "doc:PRJ-3400-CIV-PLA-0231",
+      "tipo": "REFERENCIA",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-EST-PLA-0210",
+      "destino": "param:P-MAT-001",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-EST-PLA-0210",
+      "destino": "norma:AWSD1.1",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-EST-PLA-0210",
+      "destino": "doc:PRJ-3400-EST-MTO-0301",
+      "tipo": "REFERENCIA",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-CIV-PLA-0231",
+      "destino": "param:P-MAT-002",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-PIP-ESP-0031",
+      "destino": "norma:ASMEB31.3",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-PIP-ESP-0031",
+      "destino": "doc:PRJ-3400-PIP-PLA-0245",
+      "tipo": "REFERENCIA",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-MEC-DTS-0118",
+      "destino": "param:P-MEC-001",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-MEC-DTS-0118",
+      "destino": "param:P-MEC-002",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-MEC-DTS-0118",
+      "destino": "norma:ISO281",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-0000-AMB-FIL-0003",
+      "destino": "norma:NCh2369:2003",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-0000-AMB-FIL-0003",
+      "destino": "norma:ISO45001",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-PRO-ESP-0005",
+      "destino": "param:P-CAP-001",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3500-EST-MCA-0080",
+      "destino": "param:P-SIS-003",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3500-EST-MCA-0080",
+      "destino": "param:P-SIS-005",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3500-EST-MCA-0080",
+      "destino": "param:P-AMB-001",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3500-EST-MCA-0080",
+      "destino": "norma:NCh433:1996",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-GEO-MCA-0061",
+      "destino": "doc:PRJ-3400-CIV-MCA-0055",
+      "tipo": "REFERENCIA",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-GEO-MCA-0061",
+      "destino": "param:P-GEO-001",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-GEO-MCA-0061",
+      "destino": "param:P-GEO-002",
+      "tipo": "DEFINE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-GEO-MCA-0061",
+      "destino": "norma:ASTMD1586",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "doc:PRJ-3400-GEO-MCA-0061",
+      "destino": "norma:ASTMD2487",
+      "tipo": "CONTIENE",
+      "peso": 1.0
+    },
+    {
+      "origen": "param:P-SIS-003",
+      "destino": "doc:PRJ-0000-CIV-CRD-0001",
+      "tipo": "USA",
+      "peso": 0.8
+    },
+    {
+      "origen": "param:P-SIS-003",
+      "destino": "doc:PRJ-3400-EST-MCA-0042",
+      "tipo": "USA",
+      "peso": 0.8
+    },
+    {
+      "origen": "param:P-SIS-005",
+      "destino": "doc:PRJ-3400-EST-MCA-0042",
+      "tipo": "USA",
+      "peso": 0.8
+    },
+    {
+      "origen": "param:P-MAT-001",
+      "destino": "doc:PRJ-0000-EST-CRD-0001",
+      "tipo": "USA",
+      "peso": 0.8
+    },
+    {
+      "origen": "param:P-GEO-001",
+      "destino": "doc:PRJ-3400-CIV-MCA-0055",
+      "tipo": "USA",
+      "peso": 0.8
+    },
+    {
+      "origen": "param:P-PIP-001",
+      "destino": "doc:PRJ-3400-PIP-ESP-0031",
+      "tipo": "USA",
+      "peso": 0.8
+    },
+    {
+      "origen": "param:P-PRO-001",
+      "destino": "doc:PRJ-3400-MEC-DTS-0118",
+      "tipo": "USA",
+      "peso": 0.8
+    },
+    {
+      "origen": "param:P-PRO-001",
+      "destino": "doc:PRJ-3400-PRO-ESP-0005",
+      "tipo": "USA",
+      "peso": 0.8
+    },
+    {
+      "origen": "param:P-AMB-001",
+      "destino": "doc:PRJ-0000-AMB-FIL-0003",
+      "tipo": "USA",
+      "peso": 0.8
+    }
+  ]
+}

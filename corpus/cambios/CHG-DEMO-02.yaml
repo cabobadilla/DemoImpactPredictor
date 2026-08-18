@@ -1,0 +1,24 @@
+change_id: CHG-DEMO-02
+titulo: "Resultados de campaña geotécnica complementaria — sector flotación"
+gatillo: informacion_nueva
+fecha_deteccion: 2026-03-05
+declarado_por: "Experto contrato C-01"
+
+delta:
+  parametros:
+    - codigo: P-GEO-001
+      nombre_local: "capacidad de soporte admisible"
+      valor_anterior: "350 kPa"
+      valor_nuevo: "220 kPa"
+      direccion: disminuye
+      magnitud_relativa: "-37%"
+  normas: []
+  entidades:
+    areas: ["3400"]
+
+alcance_declarado:
+  areas: ["3400"]
+  contratos: ["C-01"]
+  confianza_alcance: completo
+
+magnitud_cualitativa: media

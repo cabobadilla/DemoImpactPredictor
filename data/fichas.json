@@ -1,0 +1,507 @@
+{
+  "PRJ-0000-EST-CRD-0001": {
+    "doc_number": "PRJ-0000-EST-CRD-0001",
+    "normas_referenciadas": [
+      {
+        "codigo": "NCh2369:2003",
+        "version": "",
+        "seccion": "3"
+      },
+      {
+        "codigo": "NCh433:1996",
+        "version": "",
+        "seccion": "3"
+      },
+      {
+        "codigo": "AISC360-16",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [
+      {
+        "codigo": "P-SIS-003",
+        "termino_literal": "coeficiente sísmico c = 0,28",
+        "seccion": "4",
+        "contexto": "| coeficiente sismico c = 0,28 | 0,28 | adimensional |"
+      },
+      {
+        "codigo": "P-SIS-005",
+        "termino_literal": "razón de amortiguamiento crítico ξ = 5%",
+        "seccion": "4",
+        "contexto": "| razon de amortiguamiento critico ξ = 5% | 0,05 | adimensional |"
+      }
+    ],
+    "parametros_usados": [
+      {
+        "codigo": "P-MAT-001",
+        "termino_literal": "calidad de acero",
+        "seccion": "4",
+        "contexto": "| calidad de acero a572 gr.50 | — | — |"
+      }
+    ],
+    "docs_referenciados": [],
+    "tags_equipo": [
+      "PRJ-0000",
+      "CRD-0001"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-0000-CIV-CRD-0001": {
+    "doc_number": "PRJ-0000-CIV-CRD-0001",
+    "normas_referenciadas": [
+      {
+        "codigo": "NCh1537",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [
+      {
+        "codigo": "P-GEO-001",
+        "termino_literal": "presión de contacto admisible del suelo",
+        "seccion": "4",
+        "contexto": "| presion de contacto admisible del suelo | 350 | kpa |"
+      },
+      {
+        "codigo": "P-MAT-002",
+        "termino_literal": "resistencia característica a compresión del hormigón f'c",
+        "seccion": "4",
+        "contexto": "| resistencia caracteristica a compresion del hormigon f'c | 30 | mpa |"
+      }
+    ],
+    "parametros_usados": [
+      {
+        "codigo": "P-SIS-003",
+        "termino_literal": "C",
+        "seccion": "0",
+        "contexto": "las combinaciones de carga se adoptan del criterio de diseno estructural de referencia, incluyendo la combinacion con el parametro c de carga sismica definido en el criterio estructural."
+      }
+    ],
+    "docs_referenciados": [
+      "PRJ-0000-EST-CRD-0001"
+    ],
+    "tags_equipo": [
+      "PRJ-0000",
+      "CRD-0001"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-EST-ESP-0011": {
+    "doc_number": "PRJ-3400-EST-ESP-0011",
+    "normas_referenciadas": [
+      {
+        "codigo": "AISC360-16",
+        "version": "",
+        "seccion": "3"
+      },
+      {
+        "codigo": "AWSD1.1",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [
+      {
+        "codigo": "P-SIS-003",
+        "termino_literal": "coeficiente de corte basal",
+        "seccion": "4",
+        "contexto": "el diseno sismico de la nave se realiza con el coeficiente de corte basal definido en el criterio estructural. se especifican las siguientes calidades:"
+      },
+      {
+        "codigo": "P-MAT-001",
+        "termino_literal": "grado de acero",
+        "seccion": "4",
+        "contexto": "| grado de acero | a572 gr.50 | — |"
+      }
+    ],
+    "parametros_usados": [],
+    "docs_referenciados": [
+      "PRJ-0000-EST-CRD-0001"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "ESP-0011",
+      "PRJ-0000",
+      "CRD-0001"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-CIV-ESP-0021": {
+    "doc_number": "PRJ-3400-CIV-ESP-0021",
+    "normas_referenciadas": [
+      {
+        "codigo": "ACI318-19",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [
+      {
+        "codigo": "P-GEO-001",
+        "termino_literal": "tensión admisible de fundación",
+        "seccion": "4",
+        "contexto": "las fundaciones se disenan contra la tension admisible de fundacion del suelo del sector flotacion y las cargas gravitacionales de los equipos:"
+      },
+      {
+        "codigo": "P-MAT-002",
+        "termino_literal": "resistencia del hormigón f'c",
+        "seccion": "4",
+        "contexto": "| resistencia del hormigon f'c | 30 | mpa |"
+      }
+    ],
+    "parametros_usados": [],
+    "docs_referenciados": [
+      "PRJ-0000-CIV-CRD-0001"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "ESP-0021",
+      "PRJ-0000",
+      "CRD-0001"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-EST-MCA-0042": {
+    "doc_number": "PRJ-3400-EST-MCA-0042",
+    "normas_referenciadas": [
+      {
+        "codigo": "NCh2369:2003",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [],
+    "parametros_usados": [
+      {
+        "codigo": "P-SIS-003",
+        "termino_literal": "C",
+        "seccion": "0",
+        "contexto": "| combinacion | d | l | c | ξ |"
+      },
+      {
+        "codigo": "P-SIS-005",
+        "termino_literal": "amortiguamiento",
+        "seccion": "5",
+        "contexto": "se evalua el portico bajo las combinaciones indicadas. la combinacion u2 domina el diseno de las columnas y la viga carril. la verificacion dinamica modal utiliza el valor de la tabla para el amortigu"
+      }
+    ],
+    "docs_referenciados": [
+      "PRJ-3400-EST-ESP-0011",
+      "PRJ-0000-EST-CRD-0001"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "MCA-0042",
+      "ESP-0011",
+      "PRJ-0000",
+      "CRD-0001"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-CIV-MCA-0055": {
+    "doc_number": "PRJ-3400-CIV-MCA-0055",
+    "normas_referenciadas": [],
+    "parametros_definidos": [],
+    "parametros_usados": [
+      {
+        "codigo": "P-GEO-001",
+        "termino_literal": "capacidad de soporte admisible",
+        "seccion": "5",
+        "contexto": "las cargas de los equipos se combinan con el termino de carga definido en el criterio estructural de referencia. la presion actuante se compara contra la capacidad de soporte admisible del informe geo"
+      }
+    ],
+    "docs_referenciados": [
+      "PRJ-3400-CIV-ESP-0021",
+      "PRJ-3400-GEO-MCA-0061",
+      "PRJ-0000-CIV-CRD-0001"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "MCA-0055",
+      "FL-001",
+      "FL-008",
+      "ESP-0021",
+      "MCA-0061",
+      "PRJ-0000",
+      "CRD-0001",
+      "FL-002",
+      "FL-003"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-EST-PLA-0210": {
+    "doc_number": "PRJ-3400-EST-PLA-0210",
+    "normas_referenciadas": [
+      {
+        "codigo": "AWSD1.1",
+        "version": "",
+        "seccion": "4"
+      }
+    ],
+    "parametros_definidos": [
+      {
+        "codigo": "P-MAT-001",
+        "termino_literal": "calidad del acero",
+        "seccion": "4",
+        "contexto": "1. calidad del acero: a572 gr.50."
+      }
+    ],
+    "parametros_usados": [],
+    "docs_referenciados": [
+      "PRJ-3400-EST-MCA-0042"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "PLA-0210",
+      "MCA-0042",
+      "EST-0210"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-CIV-PLA-0231": {
+    "doc_number": "PRJ-3400-CIV-PLA-0231",
+    "normas_referenciadas": [],
+    "parametros_definidos": [
+      {
+        "codigo": "P-MAT-002",
+        "termino_literal": "f'c",
+        "seccion": "4",
+        "contexto": "1. hormigon f'c = 30 mpa."
+      }
+    ],
+    "parametros_usados": [],
+    "docs_referenciados": [
+      "PRJ-3400-CIV-MCA-0055"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "PLA-0231",
+      "MCA-0055"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-EST-MTO-0301": {
+    "doc_number": "PRJ-3400-EST-MTO-0301",
+    "normas_referenciadas": [],
+    "parametros_definidos": [],
+    "parametros_usados": [],
+    "docs_referenciados": [
+      "PRJ-3400-EST-PLA-0210"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "MTO-0301",
+      "PLA-0210"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-PIP-ESP-0031": {
+    "doc_number": "PRJ-3400-PIP-ESP-0031",
+    "normas_referenciadas": [
+      {
+        "codigo": "ASMEB31.3",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [],
+    "parametros_usados": [
+      {
+        "codigo": "P-PIP-001",
+        "termino_literal": "espaciamiento de soportes (líneas 2\")",
+        "seccion": "4",
+        "contexto": "| espaciamiento de soportes (lineas 2\") | 4,5 | m |"
+      }
+    ],
+    "docs_referenciados": [],
+    "tags_equipo": [
+      "PRJ-3400",
+      "ESP-0031"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-PIP-PLA-0245": {
+    "doc_number": "PRJ-3400-PIP-PLA-0245",
+    "normas_referenciadas": [],
+    "parametros_definidos": [],
+    "parametros_usados": [],
+    "docs_referenciados": [
+      "PRJ-3400-PIP-ESP-0031"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "PLA-0245",
+      "ESP-0031"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-MEC-DTS-0118": {
+    "doc_number": "PRJ-3400-MEC-DTS-0118",
+    "normas_referenciadas": [
+      {
+        "codigo": "ISO281",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [
+      {
+        "codigo": "P-MEC-001",
+        "termino_literal": "carga muerta transmitida a la fundación",
+        "seccion": "4",
+        "contexto": "| carga muerta transmitida a la fundacion | 285 | t |"
+      },
+      {
+        "codigo": "P-MEC-002",
+        "termino_literal": "potencia instalada total",
+        "seccion": "4",
+        "contexto": "| potencia instalada total | 55 | kw |"
+      }
+    ],
+    "parametros_usados": [
+      {
+        "codigo": "P-PRO-001",
+        "termino_literal": "granulometría de alimentación f80",
+        "seccion": "4",
+        "contexto": "| granulometria de alimentacion f80 | 210 | µm |"
+      }
+    ],
+    "docs_referenciados": [],
+    "tags_equipo": [
+      "FL-001",
+      "PRJ-3400",
+      "DTS-0118"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-0000-AMB-FIL-0003": {
+    "doc_number": "PRJ-0000-AMB-FIL-0003",
+    "normas_referenciadas": [
+      {
+        "codigo": "NCh2369:2003",
+        "version": "",
+        "seccion": "3"
+      },
+      {
+        "codigo": "ISO45001",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [],
+    "parametros_usados": [
+      {
+        "codigo": "P-AMB-001",
+        "termino_literal": "temperatura ambiente de diseño",
+        "seccion": "4",
+        "contexto": "los procedimientos consideran la temperatura ambiente de diseno y las condiciones de operacion normal de la planta."
+      }
+    ],
+    "docs_referenciados": [],
+    "tags_equipo": [
+      "PRJ-0000",
+      "FIL-0003"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-PRO-ESP-0005": {
+    "doc_number": "PRJ-3400-PRO-ESP-0005",
+    "normas_referenciadas": [],
+    "parametros_definidos": [
+      {
+        "codigo": "P-CAP-001",
+        "termino_literal": "tonelaje de tratamiento nominal",
+        "seccion": "4",
+        "contexto": "| tonelaje de tratamiento nominal | 85.000 | tpd |"
+      }
+    ],
+    "parametros_usados": [
+      {
+        "codigo": "P-PRO-001",
+        "termino_literal": "granulometría de alimentación p80",
+        "seccion": "4",
+        "contexto": "| granulometria de alimentacion p80 | 210 | µm |"
+      }
+    ],
+    "docs_referenciados": [],
+    "tags_equipo": [
+      "PRJ-3400",
+      "ESP-0005"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3500-EST-MCA-0080": {
+    "doc_number": "PRJ-3500-EST-MCA-0080",
+    "normas_referenciadas": [
+      {
+        "codigo": "NCh433:1996",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [
+      {
+        "codigo": "P-SIS-003",
+        "termino_literal": "coeficiente sísmico C",
+        "seccion": "4",
+        "contexto": "| coeficiente sismico c | 0,28 | adimensional |"
+      },
+      {
+        "codigo": "P-SIS-005",
+        "termino_literal": "razón de amortiguamiento",
+        "seccion": "4",
+        "contexto": "| razon de amortiguamiento | 0,05 | adimensional |"
+      },
+      {
+        "codigo": "P-AMB-001",
+        "termino_literal": "temperatura de diseño ambiental",
+        "seccion": "4",
+        "contexto": "| temperatura de diseno ambiental | 10 | °c |"
+      }
+    ],
+    "parametros_usados": [],
+    "docs_referenciados": [],
+    "tags_equipo": [
+      "PRJ-3500",
+      "MCA-0080"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-GEO-MCA-0061": {
+    "doc_number": "PRJ-3400-GEO-MCA-0061",
+    "normas_referenciadas": [
+      {
+        "codigo": "ASTMD1586",
+        "version": "",
+        "seccion": "3"
+      },
+      {
+        "codigo": "ASTMD2487",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [
+      {
+        "codigo": "P-GEO-001",
+        "termino_literal": "capacidad de soporte admisible",
+        "seccion": "4",
+        "contexto": "| capacidad de soporte admisible | 350 | kpa |"
+      },
+      {
+        "codigo": "P-GEO-002",
+        "termino_literal": "ángulo de fricción interna φ'",
+        "seccion": "4",
+        "contexto": "| angulo de friccion interna φ' | 32 | ° |"
+      }
+    ],
+    "parametros_usados": [],
+    "docs_referenciados": [],
+    "tags_equipo": [
+      "PRJ-3400",
+      "MCA-0061"
+    ],
+    "confianza_extraccion": 1.0
+  }
+}

@@ -1,0 +1,31 @@
+estructural:
+  especialidades_primarias: [EST, CIV]
+  especialidades_secundarias: [PIP, MEC, GEO]
+
+geotecnico:
+  especialidades_primarias: [GEO, CIV]
+  especialidades_secundarias: [EST]
+
+materiales:
+  especialidades_primarias: [EST, CIV]
+  especialidades_secundarias: [MEC]
+
+capacidad:
+  especialidades_primarias: [PRO]
+  especialidades_secundarias: [MEC]
+
+procesos:
+  especialidades_primarias: [PRO, MEC]
+  especialidades_secundarias: []
+
+mecanica:
+  especialidades_primarias: [MEC]
+  especialidades_secundarias: [EST]
+
+piping:
+  especialidades_primarias: [PIP]
+  especialidades_secundarias: [EST]
+
+ambiental:
+  especialidades_primarias: [AMB]
+  especialidades_secundarias: [MEC]

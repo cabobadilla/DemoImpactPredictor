@@ -1,0 +1,49 @@
+- id: RT-7-001
+  nombre: "Cambio sísmico estructural obliga revisión de soportería de piping"
+  descripcion: >
+    Cuando el dominio afectado es sísmico y el documento es de la especialidad
+    PIP en la misma área del alcance, la soportería de piping se considera
+    impactada por segunda ola (inter-disciplina), aunque no exista referencia
+    explícita en el texto.
+  condiciones:
+    dominio_afectado: estructural
+    especialidad_destino: PIP
+    tipo_destino_en: [ESP]
+    misma_area: true
+  salida: DENTRO
+  grado_default: 2
+  autor: "Líder de especialidad Piping"
+
+- id: RT-7-002
+  nombre: "Cambio en capacidad de soporte obliga revisión de estructuras soportadas"
+  descripcion: >
+    Cuando el dominio afectado es geotécnico y el documento es una memoria de
+    cálculo (MCA) de estructuras (EST) en la misma área, las estructuras
+    soportadas entran en revisión.
+  condiciones:
+    dominio_afectado: geotecnico
+    especialidad_destino: EST
+    tipo_destino_en: [MCA]
+    misma_area: true
+  salida: REVISAR
+  grado_default: 1
+  autor: "Líder de especialidad Estructuras"
+
+- id: RT-7-004
+  nombre: "Cambio geotécnico obliga revisión de datasheets de equipos con anclaje"
+  descripcion: >
+    Cuando el dominio afectado es geotécnico y el documento es un datasheet
+    (DTS) de equipos (MEC) en la misma área, los equipos con anclaje entran en
+    revisión.
+  condiciones:
+    dominio_afectado: geotecnico
+    especialidad_destino: MEC
+    tipo_destino_en: [DTS]
+    misma_area: true
+  salida: REVISAR
+  grado_default: 1
+  autor: "Líder de especialidad Mecánica"
+
+# NOTA: RT-7-003 (datasheets de equipos con anclaje en cambio sísmico) NO está
+# precargada. Se crea en vivo durante la demo (pestaña Adjudicación) para
+# demostrar la incorporación de conocimiento del experto al motor.

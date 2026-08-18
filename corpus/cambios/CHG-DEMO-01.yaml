@@ -1,0 +1,28 @@
+change_id: CHG-DEMO-01
+titulo: "Actualización de norma de diseño sísmico industrial"
+gatillo: normativo
+fecha_deteccion: 2026-02-10
+declarado_por: "Experto contrato C-01"
+
+delta:
+  normas:
+    - codigo: "NCh2369"
+      version_anterior: "2003"
+      version_nueva: "2023"
+  parametros:
+    - codigo: P-SIS-003
+      nombre_local: "coeficiente sísmico C"
+      direccion: aumenta
+      magnitud_relativa: "+20%"
+    - codigo: P-SIS-005
+      nombre_local: "razón de amortiguamiento"
+      direccion: disminuye
+  entidades:
+    areas: ["3400"]
+
+alcance_declarado:
+  areas: ["3400"]
+  contratos: ["C-01"]
+  confianza_alcance: parcial
+
+magnitud_cualitativa: alta

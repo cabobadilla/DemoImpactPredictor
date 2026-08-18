@@ -1,0 +1,70 @@
+- codigo: P-SIS-003
+  nombre: "coeficiente sísmico"
+  dominio: estructural
+  unidad: adimensional
+  sinonimos: ["coeficiente sísmico C", "coeficiente de corte basal", "coeficiente sísmico", "corte basal", "C"]
+
+- codigo: P-SIS-005
+  nombre: "razón de amortiguamiento"
+  dominio: estructural
+  unidad: adimensional
+  sinonimos: ["razón de amortiguamiento crítico", "razón de amortiguamiento", "amortiguamiento", "ξ"]
+
+- codigo: P-GEO-001
+  nombre: "capacidad de soporte admisible"
+  dominio: geotecnico
+  unidad: kPa
+  sinonimos: ["capacidad de soporte admisible", "tensión admisible de fundación", "presión de contacto admisible", "q_adm"]
+
+- codigo: P-GEO-002
+  nombre: "ángulo de fricción interna"
+  dominio: geotecnico
+  unidad: grados
+  sinonimos: ["ángulo de fricción", "ángulo de fricción interna", "φ'"]
+
+- codigo: P-MAT-001
+  nombre: "calidad de acero estructural"
+  dominio: materiales
+  sinonimos: ["calidad de acero", "grado de acero", "calidad del acero"]
+
+- codigo: P-MAT-002
+  nombre: "resistencia del hormigón"
+  dominio: materiales
+  unidad: MPa
+  sinonimos: ["resistencia del hormigón", "f'c", "resistencia característica a compresión"]
+
+- codigo: P-CAP-001
+  nombre: "capacidad de tratamiento"
+  dominio: capacidad
+  unidad: tpd
+  sinonimos: ["capacidad de tratamiento", "tonelaje de tratamiento", "capacidad de planta"]
+
+- codigo: P-PRO-001
+  nombre: "granulometría de alimentación"
+  dominio: procesos
+  unidad: um
+  sinonimos: ["granulometría de alimentación", "P80", "f80"]
+
+- codigo: P-MEC-001
+  nombre: "peso de la celda de flotación"
+  dominio: mecanica
+  unidad: t
+  sinonimos: ["peso de la celda", "peso operativo", "carga muerta"]
+
+- codigo: P-MEC-002
+  nombre: "potencia instalada del agitador"
+  dominio: mecanica
+  unidad: kW
+  sinonimos: ["potencia del agitador", "potencia instalada", "motor del agitador"]
+
+- codigo: P-PIP-001
+  nombre: "separación entre soportes"
+  dominio: piping
+  unidad: m
+  sinonimos: ["separación entre soportes", "espaciamiento de soportes", "distancia entre apoyos"]
+
+- codigo: P-AMB-001
+  nombre: "temperatura ambiente de diseño"
+  dominio: ambiental
+  unidad: grados C
+  sinonimos: ["temperatura ambiente de diseño", "temperatura de diseño ambiental", "temperatura mínima de diseño"]

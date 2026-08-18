@@ -1,0 +1,49 @@
+change_id,doc_number,estado_esperado,rol,ruta_esperada,razon
+CHG-DEMO-01,PRJ-0000-EST-CRD-0001,DENTRO,"Raíz. Define P-SIS-003, P-SIS-005",raíz,
+CHG-DEMO-01,PRJ-0000-CIV-CRD-0001,DENTRO,Raíz. Usa P-SIS-003 y P-GEO-001,raíz,
+CHG-DEMO-01,PRJ-3400-EST-ESP-0011,DENTRO,Mención explícita,PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0011,
+CHG-DEMO-01,PRJ-3400-CIV-ESP-0021,DENTRO,Sin mención sísmica; impacto por carga,PRJ-0000-CIV-CRD-0001 → PRJ-3400-CIV-ESP-0021,
+CHG-DEMO-01,PRJ-3400-EST-MCA-0042,DENTRO,Parámetro solo en tabla,PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0011 → PRJ-3400-EST-MCA-0042,Parámetro sísmico solo en tabla de combinaciones de carga
+CHG-DEMO-01,PRJ-3400-CIV-MCA-0055,DENTRO,Nodo de convergencia de ambos cambios,PRJ-0000-CIV-CRD-0001 → PRJ-3400-CIV-ESP-0021 → PRJ-3400-CIV-MCA-0055,
+CHG-DEMO-01,PRJ-3400-EST-PLA-0210,DENTRO,Herencia sin huella textual,PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0011 → PRJ-3400-EST-MCA-0042 → PRJ-3400-EST-PLA-0210,Herencia sin huella textual: no menciona el parámetro; referencia la memoria de cálculo
+CHG-DEMO-01,PRJ-3400-CIV-PLA-0231,DENTRO,Herencia sin huella textual,PRJ-0000-CIV-CRD-0001 → PRJ-3400-CIV-ESP-0021 → PRJ-3400-CIV-MCA-0055 → PRJ-3400-CIV-PLA-0231,Herencia sin huella textual: no menciona el parámetro; referencia la memoria de cálculo
+CHG-DEMO-01,PRJ-3400-EST-MTO-0301,DENTRO,"Hoja del árbol, 4 saltos",PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0011 → PRJ-3400-EST-MCA-0042 → PRJ-3400-EST-PLA-0210 → PRJ-3400-EST-MTO-0301,"Hoja del árbol: alcanzado a 4 saltos, solo cantidades"
+CHG-DEMO-01,PRJ-3400-PIP-ESP-0031,DENTRO,Segunda ola + cruce de contrato,regla curada RT-7-001,Segunda ola inter-disciplina: sin referencia ni mención; regla curada
+CHG-DEMO-01,PRJ-3400-PIP-PLA-0245,DENTRO,Herencia + cruce de contrato,PRJ-3400-PIP-ESP-0031 → PRJ-3400-PIP-PLA-0245,Herencia + cruce de contrato: propaga desde soportería de piping
+CHG-DEMO-01,PRJ-3400-MEC-DTS-0118,DENTRO,Impacto por entidad + cruce,regla curada RT-7-003 (creada en vivo),Impacto por entidad: datasheet de equipo anclado (regla creada en vivo)
+CHG-DEMO-01,PRJ-0000-AMB-FIL-0003,FUERA,Distractor léxico,,
+CHG-DEMO-01,PRJ-3400-PRO-ESP-0005,FUERA,Distractor léxico de CHG-02,,
+CHG-DEMO-01,PRJ-3500-EST-MCA-0080,FUERA,Distractor de área,,
+CHG-DEMO-01,PRJ-3400-GEO-MCA-0061,FUERA,Raíz de CHG-02,,
+CHG-DEMO-02,PRJ-0000-EST-CRD-0001,FUERA,"Raíz. Define P-SIS-003, P-SIS-005",,
+CHG-DEMO-02,PRJ-0000-CIV-CRD-0001,DENTRO,Raíz. Usa P-SIS-003 y P-GEO-001,raíz,
+CHG-DEMO-02,PRJ-3400-EST-ESP-0011,FUERA,Mención explícita,,
+CHG-DEMO-02,PRJ-3400-CIV-ESP-0021,DENTRO,Sin mención sísmica; impacto por carga,PRJ-0000-CIV-CRD-0001 → PRJ-3400-CIV-ESP-0021,
+CHG-DEMO-02,PRJ-3400-EST-MCA-0042,REVISAR,Parámetro solo en tabla,,Cambio de capacidad de soporte obliga revisión de estructuras soportadas
+CHG-DEMO-02,PRJ-3400-CIV-MCA-0055,DENTRO,Nodo de convergencia de ambos cambios,PRJ-3400-GEO-MCA-0061 → PRJ-3400-CIV-MCA-0055,Nodo de convergencia: usa q_adm del informe geotécnico
+CHG-DEMO-02,PRJ-3400-EST-PLA-0210,FUERA,Herencia sin huella textual,,
+CHG-DEMO-02,PRJ-3400-CIV-PLA-0231,DENTRO,Herencia sin huella textual,PRJ-3400-GEO-MCA-0061 → PRJ-3400-CIV-MCA-0055 → PRJ-3400-CIV-PLA-0231,
+CHG-DEMO-02,PRJ-3400-EST-MTO-0301,FUERA,"Hoja del árbol, 4 saltos",,
+CHG-DEMO-02,PRJ-3400-PIP-ESP-0031,FUERA,Segunda ola + cruce de contrato,,
+CHG-DEMO-02,PRJ-3400-PIP-PLA-0245,FUERA,Herencia + cruce de contrato,,
+CHG-DEMO-02,PRJ-3400-MEC-DTS-0118,REVISAR,Impacto por entidad + cruce,,Cambio geotécnico obliga revisión de datasheets de equipos con anclaje
+CHG-DEMO-02,PRJ-0000-AMB-FIL-0003,FUERA,Distractor léxico,,
+CHG-DEMO-02,PRJ-3400-PRO-ESP-0005,FUERA,Distractor léxico de CHG-02,,
+CHG-DEMO-02,PRJ-3500-EST-MCA-0080,FUERA,Distractor de área,,
+CHG-DEMO-02,PRJ-3400-GEO-MCA-0061,DENTRO,Raíz de CHG-02,raíz,
+CHG-DEMO-03,PRJ-0000-EST-CRD-0001,FUERA,Raíz estructural no ligada a capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-0000-CIV-CRD-0001,FUERA,Raíz civil no ligada a capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-EST-ESP-0011,FUERA,Estructuras no afectadas por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-CIV-ESP-0021,FUERA,Civil no afectado por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-EST-MCA-0042,FUERA,Estructuras no afectadas por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-CIV-MCA-0055,FUERA,Civil no afectado por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-EST-PLA-0210,FUERA,Plano no afectado por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-CIV-PLA-0231,FUERA,Plano no afectado por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-EST-MTO-0301,FUERA,Cubicación no afectada por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-PIP-ESP-0031,FUERA,Piping no afectado por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-PIP-PLA-0245,FUERA,Piping no afectado por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-MEC-DTS-0118,DENTRO,Usa P-MEC-002 (potencia del agitador),,Reducción de potencia por menor capacidad
+CHG-DEMO-03,PRJ-0000-AMB-FIL-0003,FUERA,Distractor léxico,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-PRO-ESP-0005,DENTRO,Define P-CAP-001 (capacidad de tratamiento),,Reducción 30% de capacidad de planta
+CHG-DEMO-03,PRJ-3500-EST-MCA-0080,FUERA,Distractor de área,,Área 3500 fuera del alcance
+CHG-DEMO-03,PRJ-3400-GEO-MCA-0061,FUERA,Geotecnia no afectada por capacidad,,Sin relación con capacidad de tratamiento

@@ -1,0 +1,30 @@
+change_id: CHG-DEMO-03
+titulo: "Reducción del 30% de la capacidad de tratamiento de la planta"
+gatillo: cambio_de_alcance
+fecha_deteccion: 2026-08-10
+declarado_por: "Experto contrato C-01"
+
+delta:
+  parametros:
+    - codigo: P-CAP-001
+      nombre_local: "capacidad de tratamiento"
+      valor_anterior: "85.000 tpd"
+      valor_nuevo: "59.500 tpd"
+      direccion: disminuye
+      magnitud_relativa: "-30%"
+    - codigo: P-MEC-002
+      nombre_local: "potencia del agitador"
+      valor_anterior: "45 kW"
+      valor_nuevo: "31.5 kW"
+      direccion: disminuye
+      magnitud_relativa: "-30%"
+  normas: []
+  entidades:
+    areas: ["3400"]
+
+alcance_declarado:
+  areas: ["3400"]
+  contratos: ["C-01"]
+  confianza_alcance: completo
+
+magnitud_cualitativa: media

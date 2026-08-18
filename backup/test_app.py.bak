@@ -1,0 +1,195 @@
+# -*- coding: utf-8 -*-
+"""Tests de la app Streamlit (AppTest): recorrido guiado en 7 pasos (wizard).
+
+Cubre: arranque en paso 0 (sin pestañas), mapa de progreso en la sidebar, paso 1
+(cambio + apuesta), paso 2 (jalar/generar el corpus), pasos 3–4 (capas texto y
+grafo), paso 5 (adjudicación + RT-7-003), paso 6 (cierre) y reinicio.
+"""
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+import pytest
+
+streamlit = pytest.importorskip("streamlit")
+from streamlit.testing.v1 import AppTest  # noqa: E402
+
+
+@pytest.fixture()
+def at():
+    app = AppTest.from_file(os.path.join(ROOT, "app.py"), default_timeout=90)
+    app.run()
+    return app
+
+
+@pytest.fixture(autouse=True)
+def _restaurar_data():
+    """El flujo en vivo puede sobrescribir data/fichas.json y data/grafo.json
+    (p. ej. al procesar con el diccionario generado). Respalda y restaura la
+    línea base (catálogo) para no contaminar los demás tests."""
+    import shutil
+
+    data_dir = os.path.join(ROOT, "data")
+    backup_dir = os.path.join(ROOT, "data", ".backup_tests")
+    os.makedirs(backup_dir, exist_ok=True)
+    for nombre in ("fichas.json", "grafo.json", "embeddings.db"):
+        origen = os.path.join(data_dir, nombre)
+        if os.path.exists(origen):
+            shutil.copy2(origen, os.path.join(backup_dir, nombre))
+    yield
+    for nombre in ("fichas.json", "grafo.json", "embeddings.db"):
+        origen = os.path.join(backup_dir, nombre)
+        destino = os.path.join(data_dir, nombre)
+        if os.path.exists(origen):
+            shutil.copy2(origen, destino)
+        elif os.path.exists(destino):
+            os.remove(destino)
+
+
+def _header_paso(at, num: str) -> bool:
+    return any(h.value.startswith(f"Paso {num}") for h in at.header)
+
+
+def _texto(at) -> str:
+    """Todo el texto renderizado (headers, subheaders y markdown)."""
+    return (
+        "\n".join(h.value for h in at.header)
+        + "\n" + "\n".join(sh.value for sh in at.subheader)
+        + "\n" + "\n".join(m.value for m in at.markdown)
+    )
+
+
+def _navegar(at, idx: int):
+    at.button(key=f"nav_{idx}").click()
+    at.run()
+
+
+def _precargar(at):
+    _navegar(at, 2)
+    at.button(key="btn_precargar").click()
+    at.run()
+
+
+def test_arranque_paso0_sin_pestanas(at):
+    assert not at.exception
+    assert not at.tabs
+    assert _header_paso(at, "0")
+    texto = "\n".join(m.value for m in at.markdown)
+    assert "El escenario" in texto
+    assert "Gestor de proyecto" in texto
+
+
+def test_sidebar_mapa_de_recorrido(at):
+    assert not at.exception
+    etiquetas = [b.label for b in at.button]
+    for num in range(7):
+        assert any(f"{num} ·" in t for t in etiquetas), f"falta paso {num} en el mapa"
+    assert "Reiniciar demo" in etiquetas
+    assert any("Recorrido guiado" in m.value for m in at.markdown)
+
+
+def test_paso1_cambio_y_apuesta(at):
+    at.button(key="btn_siguiente").click()
+    at.run()
+    assert not at.exception
+    assert _header_paso(at, "1")
+    assert at.radio, "debe haber selector de cambio"
+    assert at.slider, "debe haber slider de apuesta"
+    assert any("Tu apuesta" in m.value for m in at.markdown)
+
+
+def test_paso2_generar_y_procesar(at):
+    at.button(key="btn_siguiente").click()
+    at.run()
+    at.button(key="btn_siguiente").click()
+    at.run()
+    assert not at.exception
+    assert _header_paso(at, "2")
+    assert any("1 · Generar diccionario" in b.label for b in at.button)
+    at.button(key="btn_diccionario").click()
+    at.run()
+    assert not at.exception
+    assert any("2 · Procesar documentos" in b.label for b in at.button)
+    at.button(key="btn_procesar").click()
+    at.run()
+    assert not at.exception
+    assert any("Simular diccionario incompleto" in b.label for b in at.button)
+
+
+def test_precargar_linea_base(at):
+    _precargar(at)
+    assert not at.exception
+    assert any("Simular diccionario incompleto" in b.label for b in at.button)
+
+
+def test_pasos_dependientes_avisan_sin_corpus(at):
+    for idx in (3, 4, 5):
+        _navegar(at, idx)
+        assert not at.exception
+        textos = "\n".join(w.value for w in at.warning) + "\n".join(m.value for m in at.markdown)
+        assert "no está procesado" in textos or "no está **procesado" in textos
+
+
+def test_paso3_capa_texto_keyword_semantica(at):
+    _precargar(at)
+    _navegar(at, 3)
+    assert not at.exception
+    assert _header_paso(at, "3")
+    at.button(key="btn_kw").click()
+    at.run()
+    assert not at.exception
+    assert any("1 · Palabra clave" in m.value for m in at.markdown)
+    at.button(key="btn_sem").click()
+    at.run()
+    assert not at.exception
+    assert any("2 · Semántica" in m.value for m in at.markdown)
+    assert "Matriz de cobertura" in _texto(at)
+
+
+def test_paso4_capa_grafo_motor(at):
+    _precargar(at)
+    _navegar(at, 4)
+    assert not at.exception
+    assert _header_paso(at, "4")
+    at.button(key="btn_motor").click()
+    at.run()
+    assert not at.exception
+    labels = [m.label for m in at.metric]
+    assert "DENTRO" in labels
+    assert "FUERA" in labels
+    assert "Recall incremental" in _texto(at)
+    assert "Lo que el motor agrega" in _texto(at)
+
+
+def test_paso5_adjudicacion_y_rt7(at):
+    _precargar(at)
+    _navegar(at, 5)
+    assert not at.exception
+    assert _header_paso(at, "5")
+    assert at.dataframe, "debe haber tabla editable de adjudicación"
+    assert any("Validar mis decisiones" in b.label for b in at.button)
+    assert "Matriz de cruce entre contratos" in _texto(at)
+
+
+def test_paso6_cierre_mensajes(at):
+    _precargar(at)
+    _navegar(at, 6)
+    assert not at.exception
+    assert _header_paso(at, "6")
+    assert "Los 4 mensajes" in _texto(at)
+    assert any("CHG-DEMO-02" in b.label for b in at.button)
+    assert any("CHG-DEMO-03" in b.label for b in at.button)
+
+
+def test_reiniciar_demo_vuelve_al_paso0(at):
+    _navegar(at, 3)
+    assert _header_paso(at, "3")
+    at.button(key="btn_reiniciar").click()
+    at.run()
+    assert not at.exception
+    assert _header_paso(at, "0")
+    # Estado limpio: vuelve a ofrecer generar el diccionario en el paso 2.
+    _navegar(at, 2)
+    assert any("1 · Generar diccionario" in b.label for b in at.button)

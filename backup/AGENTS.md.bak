@@ -1,0 +1,395 @@
+# AGENTS.md — Demo ImpactPredictor
+
+## Objetivo
+
+Construir una aplicación **Streamlit ejecutable y desatendida** que demuestre la
+identificación completa y trazable del impacto de un cambio de diseño sobre una
+base de documentos de ingeniería. La demo prueba que el impacto **se hereda, se
+propaga entre especialidades y cruza contratos**, y que eso es detectable por un
+motor de reglas + grafo aunque ninguna búsqueda textual lo encuentre.
+
+La pregunta que la demo responde:
+
+> **Ante un ajuste de diseño, ¿qué documentos quedan afectados y qué tan seguro
+> estoy de no haber omitido ninguno?**
+
+## Definición
+
+- **Corpus sintético** de 16 documentos Markdown con nomenclatura
+  `PRJ-AAAA-DIS-TIP-NNNN_RevX.md`, repartidos en área 3400 (flotación), 3500
+  (distractor) y 0000 (transversal); dos contratos (C-01, C-02) y 7
+  especialidades (EST, CIV, GEO, PIP, MEC, PRO, AMB).
+- **Dos cambios de prueba** declarados en YAML (CHG-DEMO-01 normativo sísmico,
+  CHG-DEMO-02 geotécnico). El experto declara el **delta de parámetros**, no los
+  documentos afectados.
+- **Ground truth conocido** (`corpus/ground_truth.csv`) contra el que se validan
+  todos los resultados.
+- **Motor determinista** de reglas genéricas + curadas sobre un grafo NetworkX.
+  Sin LLM en el camino crítico; `alcance_declarado` se usa como **semilla**, nunca
+  como filtro.
+- **Comparadores**: búsqueda por palabra clave y búsqueda semántica (embeddings
+  reales vía API, con fallback TF-IDF). El motor debe superarlos en recall
+  (100% vs ~33% vs ~50%).
+- **UI Streamlit** como **recorrido guiado en 5 pasos (wizard)** —sin pestañas
+  paralelas— orientado al **gestor de proyecto** (rol fijo, no ingeniero),
+  en `wizard.py`: 1 · Verificar base (listado + desplegable para ver el contenido
+  de cada documento), 2 · Procesar corpus (diccionario → ingesta → grafo; línea
+  base precomputada como respaldo discreto), 3 · Definir el cambio (3 propuestos
+  o describirlo: el LLM lo redacta y valida contra el catálogo), 4 · Análisis por
+  capas (palabra clave → semántica → motor, **incremental y uno a uno** con
+  racional), 5 · Aceptar · documentar · próximos pasos (con LLM). Sin apuesta, sin
+  adjudicación/RT-7-003 (quedaron en `app.py`, diseño v2, como referencia).
+  **Evaluación incremental por capas de valor** (33% → 50% → 100%).
+  **Embeddings OpenAI ahora** (fallback TF-IDF si no hay clave/red).
+
+## Arquitectura
+
+```
+demo-impacto/
+├── app.py                      # Streamlit, recorrido guiado en 7 pasos (diseño v2, referencia)
+├── wizard.py                   # Streamlit, recorrido guiado en 5 pasos (diseño v3, vigente)
+├── requirements.txt
+├── diseno_demo_v3.md           # diseño del recorrido (diseño v3, vigente)
+├── diseno_demo_v2.md.old       # diseño anterior (referencia)
+├── diseno_demo_v1.md.old       # diseño anterior (referencia)
+├── config/
+│   ├── diccionario_parametros.yaml
+│   ├── dominios.yaml
+│   ├── taxonomia.yaml
+│   └── reglas/rt_genericas.yaml, rt_curadas.yaml
+├── corpus/
+│   ├── registro.csv
+│   ├── ground_truth.csv
+│   ├── docs/                   # 16 archivos .md generados
+│   └── cambios/CHG-DEMO-01.yaml, CHG-DEMO-02.yaml, CHG-DEMO-03.yaml
+├── src/
+│   ├── modelos.py              # dataclasses de dominio
+│   ├── extraccion.py           # extracción determinista -> ficha
+│   ├── grafo.py                # grafo NetworkX + rutas de propagación
+│   ├── motor.py                # reglas + evaluación
+│   ├── baseline.py             # palabra clave + semántica (también por delta/query)
+│   ├── semantica.py            # embeddings OpenAI (fallback TF-IDF) + búsqueda por texto
+│   ├── metricas.py             # recall/precisión/confusiones
+│   ├── auditor.py              # auditoría de ingesta (celdas huérfanas)
+│   ├── agente.py               # consulta NL opcional + próximos pasos (traduce, nunca decide)
+│   └── ui_common.py            # helpers de UI compartidos (app.py v2 + wizard.py v3)
+├── data/                       # fichas.json, grafo.json, embeddings.db (commiteados)
+└── scripts/
+    ├── generar_corpus.py
+    ├── verificar_corpus.py
+    └── precomputar.py
+```
+
+- **Grafo**: nodos = documentos + parámetros + normas; aristas `DEFINE`, `USA`,
+  `REFERENCIA`, `CONTIENE`. La propagación fluye del nodo referenciado al que
+  referencia (de la raíz hacia las hojas).
+- **Motor**: 1) reglas deterministas, 2) propagación por REFERENCIA (hasta 4
+  saltos), 3) reglas curadas, 4) resto = FUERA con razón, 5) cruces de contrato
+  -> notificaciones de interfaz.
+- **Modo caché**: fichas y embeddings precomputados y commiteados en `data/`.
+  La app arranca sin API. La línea base sirve de **respaldo discreto** en el paso
+  2 y de referencia reproducible; un checkbox permite re-extraer en vivo.
+- **Sin base vectorial, sin motor de grafos dedicado, sin RAG como motor**: a
+  esta escala agregan superficie de falla sin beneficio.
+- **Agente LLM opcional (herramienta libre del paso 6 · Cierre)**: un LLM de
+  Anthropic traduce lenguaje natural y responde preguntas sobre el corpus, pero
+  **nunca decide impacto**. Cada término que menciona se valida contra el
+  catálogo (parámetros/normas) antes de evaluar; la evaluación siempre la hace el
+  motor determinista de reglas + grafo. Sin `ANTHROPIC_API_KEY` cae a un parser
+  determinista offline. Ver `src/agente.py` y `tests/test_agente.py`.
+
+## Etapas de implementación (orden)
+
+| Etapa | Construir | Terminado cuando |
+|---|---|---|
+| **E1** | `generar_corpus.py` + `verificar_corpus.py` | Las 7 verificaciones pasan (V1–V7 de diseno_demo.md §3.9) |
+| **E2** | `extraccion.py` + `precomputar.py` | 16/16 fichas válidas, `termino_literal` registrado |
+| **E3** | `grafo.py` | Todas las aristas del árbol existen; cero referencias rotas |
+| **E4** | `motor.py` + reglas | CHG-DEMO-01 alcanza docs 7, 8, 9, 10 y 11; 12/12 DENTRO |
+| **E5** | `baseline.py` + `metricas.py` | Contraste palabra clave vs semántica vs motor |
+| **E6** | `app.py` pestañas 1–3 | Demo presentable en versión mínima |
+| **E7** | Pestaña 4 + regla en vivo RT-7-003 | Al crear la regla, la re-evaluación incorpora el doc 12 |
+| **E8** | README, reinicio, pulido | Un tercero ejecuta `streamlit run app.py` y presenta sin intervención |
+
+## Criterios de aceptación (verificar antes de dar por terminada la demo)
+
+1. CHG-DEMO-01 identifica 12/12 documentos impactados, incluidos los que no
+   mencionan el parámetro.
+2. Los 4 documentos FUERA quedan excluidos con razón registrada.
+3. Se generan 3 notificaciones de interfaz hacia C-02.
+4. El comparador muestra ≥50 puntos de diferencia de recall entre búsqueda y motor.
+5. CHG-DEMO-02 corre sin modificar código y produce un conjunto distinto.
+6. La app arranca en modo caché sin conexión a la API.
+7. `Reiniciar demo` vuelve al paso 1 con estado limpio (cambio, evaluaciones y
+   próximos pasos eliminados).
+
+## Cambios pendientes (traza de trabajo activo)
+
+Estado: P1–P13 completados. **P14 en curso.**
+
+### P14 — Nuevo recorrido en 5 pasos (wizard.py) + helpers compartidos + determinismo del motor 🚧 EN CURSO
+- **Qué**: la demo pasa del wizard 7 pasos (`app.py`, diseño v2, queda como
+  **referencia**) a un **recorrido guiado en 5 pasos** en un archivo nuevo
+  `wizard.py` (diseño v3, vigente), orientado al **gestor de proyecto** y sin
+  apuesta/adjudicación/RT-7-003: **1 · Verificar base** (listado + desplegable
+  para ver el contenido crudo de cada documento), **2 · Procesar corpus**
+  (generar diccionario → procesar; si la línea base ya existe, atajo
+  "Cargar línea base precomputada y continuar" que salta al paso 3), **3 ·
+  Definir el cambio** (3 propuestos o describirlo: `agente.traducir_cambio`
+  lo redacta y valida contra el catálogo), **4 · Análisis por capas** (un botón
+  ejecuta palabra clave → semántica → motor **uno a uno** dentro de `st.status`,
+  con tabla de recall incremental y racional de herencia en el grafo), **5 ·
+  Aceptar · documentar · próximos pasos** (`agente.proponer_proximos_pasos`,
+  LLM si hay API, plantilla si no). "Probar otro cambio" vuelve al paso 3 sin
+  reprocesar el corpus. **Embeddings OpenAI ahora** (fallback TF-IDF automático).
+- **Qué se construyó**: `src/ui_common.py` concentra los helpers compartidos
+  (loaders cacheados, `metricas_metodo` —recall None si el cambio no tiene
+  ground truth—, render de grafo/resultados, `evaluar_motor`/`evaluar_cambio`,
+  `procesar_corpus(usar_api=...)`). `app.py` no la importa (sigue intacto como
+  referencia). En `src/baseline.py`: `buscar_palabra_clave_delta(delta)` y
+  `buscar_semantica_query(query)` para cambios propios sin YAML. En
+  `src/semantica.py`: `buscar_semantica_texto(query)` (refactor de
+  `buscar_semantica_impl`). En `src/agente.py`:
+  `proponer_proximos_pasos(ev, cambio, cliente_llm)` (nunca decide impacto).
+- **Diccionario honesto en el paso 2**: la tabla del diccionario está **oculta
+  hasta que `diccionario_generado` sea True** (antes se veía el catálogo de
+  `config/` sin haberlo generado, rompiendo la narrativa "el pipeline es real").
+  Ahora aparece como resultado de "1 · Generar diccionario" (o del atajo de línea
+  base); antes de generarlo solo se muestra un caption que anticipa qué producirá
+  el botón. Test: `test_paso2_diccionario_oculto_hasta_generar`.
+- **Determinismo del motor (bug encontrado y arreglado)**: `_resolver_dominio`
+  en `src/motor.py` iteraba un **set** de parámetros del delta para desempatar
+  dominios, por lo que CHG-DEMO-03 (empate capacidad/mecanica) resolvía según el
+  hash seed del proceso → el test de auditoría P3 (2→1) fallaba a veces en la
+  misma suite. Ahora itera el **orden de declaración del delta** y, en empate,
+  gana el dominio del **último** parámetro → siempre "mecanica". Verificado con
+  `PYTHONHASHSEED` 0/1/42/123/999. Nota P2 actualizada abajo.
+- **Pautas de trabajo nuevas**: tests **breves y puntuales** (AppTest mínimos +
+  unit de la lógica; el fixture `_offline` neutraliza embeddings/LLM para evitar
+  timeouts y red), priorizar **happy path**, y la traza se mantiene aquí.
+- Verificación: 14 tests `test_wizard.py` OK (~8s), suite rápida 46 tests OK,
+  V1–V7 OK, smoke AppTest del recorrido completo OK.
+
+### P13 — Rediseño a recorrido guiado (wizard) + evaluación incremental ✅ COMPLETADO
+- **Qué**: la demo pasa de 6 pestañas paralelas a un **recorrido guiado en 7
+  pasos** (wizard puro, sin tabs) orientado al **gestor de proyecto**. Objetivo
+  doble: que el usuario **entienda primero cómo funciona** y **vea el valor** en la
+  ejecución. Se añade la **evaluación incremental por capas de valor**
+  (palabra clave → semántica → motor → adjudicación), que reemplaza la pestaña
+  Comparación como destino post-hoc y pasa a ser el esqueleto de los pasos 3–5.
+- **Qué se construyó**: `diseno_demo_v2.md` (diseño vigente; v1 movido a
+  `diseno_demo_v1.md.old`). En `app.py`: estado de wizard (`paso`, `apuesta`) +
+  mapa de progreso en sidebar + Anterior/Siguiente. Pasos: 0 Escenario, 1 El
+  cambio (con **apuesta** del gestor), 2 Preparar la base (el gestor **jala** el
+  corpus: generar diccionario → procesar; línea base precomputada como respaldo),
+  3 Capa texto (keyword → semántica + revelación de la apuesta), 4 Capa grafo
+  (motor con deltas vs texto), 5 Capa experto (adjudicación + RT-7-003 en vivo),
+  6 Cierre (CHG-02/03, resumen de los 4 mensajes, consulta libre LLM, reinicio).
+  El contenido de `pestaña_proceso()`/`pestaña_corpus()`/`pestaña_consulta()` se
+  distribuye en expanders por paso. **Backend intacto** (`src/*`, `scripts/*`,
+  `config/*`, `data/*`).
+- **Detalles de diseño**: `alcance_declarado` semilla-nunca-filtro, RT-7-003 sin
+  precargar, modo caché offline. `test_app.py` se reescribe para el wizard.
+- Verificación: pendiente (suite completa, V1–V7, arranque real).
+
+### P11 — Arranque con corpus vacío + flujo guiado ✅ COMPLETADO
+- **Qué**: al arrancar la app solo se ven los **documentos crudos**; el corpus no
+  está procesado y las pestañas que dependen del motor (Evaluación, Comparación,
+  Adjudicación, Consulta) muestran un aviso de "procesa primero". El usuario
+  construye el corpus desde la barra lateral en dos pasos (decisión híbrida del
+  usuario: mantiene la demo desatendida y permite recorrer el proceso en vivo).
+- **Qué se construyó**: en `app.py` los flags `diccionario_generado` /
+  `corpus_procesado` en `estado_demo()`; sidebar con flujo guiado
+  **1 · Generar diccionario** → **2 · Procesar documentos** → atajo
+  **Cargar corpus precomputado** (restaura la línea base) → **Reiniciar
+  Evaluación** (vuelve al estado vacío). `procesar_documentos(diccionario)`
+  ahora procesa **in-memory** con el diccionario generado (fichas + grafo +
+  embeddings TF-IDF), en vez de lanzar subprocesos que regeneraban el corpus.
+  Gates en las pestañas dependientes (incluida la ficha/grafo de Corpus y el paso
+  2 de la auditoría); diccionario y auditoría de ingesta quedan siempre visibles
+  (funcionan sobre los docs crudos).
+- **Detalle clave verificado**: `generar_diccionario_desde_corpus()` (12
+  parámetros, 11 celdas huérfanas, `coincide_catalogo` False porque añade
+  sinónimos literales extra) produce **resultados idénticos del motor** al
+  catálogo en los 3 cambios (CHG-01: 11 DENTRO, CHG-02: 5+2, CHG-03: 2).
+- **Nota de mantenimiento**: el flujo en vivo escribe `data/fichas.json` y
+  `data/grafo.json` con el diccionario generado. `tests/test_app.py` tiene un
+  fixture autouse `_restaurar_data` que respalda y restaura `data/` tras cada
+  test para no contaminar los demás tests (p. ej. la degradación de CHG-03 en
+  `test_auditor.py` asume la línea base de catálogo).
+- Verificación: smoke (resultados idénticos), 8 tests AppTest OK (6 pestañas,
+  botones del flujo, flujo completo generar→procesar, precargar, reinicio),
+  31 tests no-AppTest OK, V1–V7 pendientes de re-correr, arranque real OK.
+
+### P12 — Fusionar Introducción dentro de Proceso ✅ COMPLETADO
+- **Qué**: el usuario pidió que la introducción del problema formara parte de la
+  pestaña Proceso en vez de una pestaña propia.
+- **Qué se construyó**: el contenido completo de `pestaña_introduccion()`
+  (pregunta central, objetivo, alcance con métricas, solución técnica con las 3
+  piezas + catálogo de reglas, los 3 métodos de comparación, documentos cargados,
+  cambios de prueba CHG-01/02/03, racionales de la comparación) se movió al inicio
+  de `pestaña_proceso()`, seguido de las 6 etapas. Se eliminó
+  `pestaña_introduccion()` y su pestaña → **6 pestañas** totales. Docstring de
+  app.py y copy de arranque de Proceso actualizados para reflejar el flujo híbrido.
+- Verificación: AppTest (6 pestañas, sin "Introducción"), smoke OK.
+
+### P4 — Nueva pestaña "Proceso" (recorrido de las etapas) ✅ COMPLETADO
+- **Qué**: página adicional después de la Introducción que recorre el proceso
+  completo de la demo por etapas: 1) carga de documentos, 2) creación del
+  diccionario, 3) ingesta, 4) grafo, 5) evaluación, 6) validación. Debajo de
+  cada etapa se explica **quién hace qué** (script / app / experto) y qué ve u
+  opera el usuario. Énfasis especial en resolver las dudas del diccionario:
+  cómo se crea, cuándo, quién lo mantiene y qué pasa si falta un sinónimo.
+- **Qué se construyó**: `pestaña_proceso()` en `app.py`, registrada como 2ª
+  pestaña (7 tabs totales: Introducción, Proceso, Corpus, Consulta,
+  Evaluación, Comparación, Adjudicación). Cada etapa con "Qué es / Quién lo
+  hace / Qué haces tú"; el diccionario con métricas en vivo (12 parámetros,
+  8 dominios), ejemplo YAML de P-SIS-003 y la explicación de creación/mantenimiento
+  y la auditoría como red de seguridad. Tabla resumen de actores al final.
+- **Detalles**: se importó `cargar_dominios` desde `src.motor`. Las métricas
+  usan `_extraccion_dicc()` (12 parámetros) y `cargar_dominios()` (8 dominios).
+- Verificación: AppTest (7 tabs, 6 subheaders de etapa, contenido de
+  diccionario y actores), 28 tests OK, V1–V7 OK, arranque real limpio.
+
+### P1 — Rol de usuario: quitar multiusuario simulado ✅ COMPLETADO
+- Selectbox "Actuando como" eliminado del sidebar (`app.py`); rol único fijo
+  "Experto C-01" mostrado arriba en el header (avatar + contrato), antes de las
+  tabs. Verificado con AppTest (sidebar sin "Actuando como", header con usuario).
+  20 tests pasan.
+
+### P2 — Nuevo cambio CHG-DEMO-03 (reducción 30% de capacidad de planta) ✅ COMPLETADO
+- Creado `corpus/cambios/CHG-DEMO-03.yaml`: delta doble P-CAP-001 (85.000 →
+  59.500 tpd, −30%) + P-MEC-002 (45 → 31.5 kW, −30%), gatillo cambio_de_alcance,
+  alcance 3400/C-01, magnitud media.
+- **Resultado real del motor (validado)**: 2 DENTRO (PRO-ESP-0005 por RT-3 "define
+  P-CAP-001"; MEC-DTS-0118 por RT-3 "usa P-MEC-002"), 14 FUERA con razón, 2
+  notificaciones de interfaz hacia C-02. Dominio resuelto: "mecanica" (empate
+  capacidad/mecanica → gana **mecanica** porque `_resolver_dominio` itera el
+  **orden de declaración del delta** y en empate gana el dominio del **último**
+  parámetro; ver P14 para el fix de determinismo).
+- Añadidas 16 filas CHG-DEMO-03 al `ground_truth.csv` (cuadra ✓). Selector de la
+  app ahora: CHG-DEMO-01 (normativo sísmico), CHG-DEMO-02 (geotécnico),
+  CHG-DEMO-03 (capacidad). Intro actualizada con la tarjeta del tercer cambio.
+- **Nota**: ambos docs son nodos aislados en el grafo → RT-6 no propaga, conjunto
+  pequeño sin herencia "sin huella textual". Tradeoff aceptado por el usuario.
+  Para herencia futura: crear 1–2 docs con aristas de REFERENCIA.
+- Verificación: V1–V7 OK, 20 tests OK, AppTest CHG-03 = 2 DENTRO / 14 FUERA.
+
+### P3 — Auditor de ingesta (LLM asistido, con self-test) ✅ COMPLETADO
+- **Qué**: la ingesta depende 100% de `cargar_diccionario()`. Si un sinónimo
+  falta o el YAML se carga mal, el parámetro no se detecta -> ficha incompleta
+  -> RT-3 no dispara -> **impacto perdido silenciosamente**. V2 solo corre en
+  desarrollo, no en la demo.
+- **Qué se construyó**: módulo `src/auditor.py` con `extraer_celdas_tabla`,
+  `celdas_huerfanas` (celdas de la sección 4 con número+unidad que no mapean a
+  ningún parámetro), `sugerir_sinonimo` (superposición léxica → propone el
+  parámetro más probable y el sinónimo faltante), `auditar_corpus`,
+  `variante_sin_sinonimo` y `variante_sin_parametro`. **Determinista y offline**;
+  nunca escribe config. (Opción "LLM asiste al auditor" no implementada: el
+  detector + sugerencia léxica resuelven el caso sin LLM en el camino.)
+- **Self-test en la demo (pestaña Corpus → "Auditoría de ingesta")**: checkbox
+  "Probar diccionario incompleto" que carga el diccionario **sin P-CAP-001**.
+  Resultado validado: celdas huérfanas 11 → 14 (aparecen "Capacidad de
+  tratamiento", "Tonelaje de tratamiento nominal", "Capacidad de planta
+  instalada") y el motor pierde **PRO-ESP-0005** en CHG-DEMO-03 (2 → 1
+  DENTRO/REVISAR), mostrado con métricas + `st.error` de impactos perdidos.
+  Caso elegido porque RT-1/RT-5 cubren por especialidad y P-CAP-001 depende solo
+  de RT-3 (eliminar un sinónimo de P-SIS-003 no degradaba nada).
+- **Nota de diseño**: el detector filtra filas como combinaciones de carga
+  (U1/U2/U3) y filas F-1/F-2 (que son tablas de datos, no parámetros) — ruido
+  aceptable que se muestra como "sin candidato".
+- Verificación: 8 tests en `tests/test_auditor.py` (incluido el de degradación
+  real de CHG-03), suite total 28 tests OK, V1–V7 OK.
+
+### P5 — Dominio "sismico" → "estructural" ✅ COMPLETADO
+- **Qué**: el usuario dudó de que "sismico" sea un dominio real. Búsqueda web
+  (AusIMM, EPCMs mineros: Petros, Sedgman, MinRes, RSV): en proyectos mineros de
+  cobre las disciplinas reales son Procesamiento, Geotecnia, Estructuras, Civil,
+  Mecánica, Piping, Eléctrica e Instrumentación, Agua/Relaves, Ambiental. "Sísmico"
+  no es una disciplina: es un **caso de carga** dentro de Estructuras. Decisión del
+  usuario: renombrar a `estructural` (mismo mapeo [EST,CIV] primarias).
+- **Qué se tocó**: `config/dominios.yaml` (clave), `config/diccionario_parametros.yaml`
+  (dominio de P-SIS-003/P-SIS-005), `config/reglas/rt_curadas.yaml` (RT-7-001),
+  `app.py` (RULE_RT7_003, COLOR_DOMINIO, textos de Proceso/Adjudicación), test mock
+  y `diseno_demo.md`. CHG-01 sigue llamándose "normativo sísmico"; solo cambió el
+  dominio.
+- Verificación: motor CHG-01 = 11 DENTRO (12 con RT-7-003 en vivo), 28 tests OK.
+
+### P6 — Botón "Procesar documentos" en la demo ✅ COMPLETADO
+- **Qué**: el usuario pidió poder procesar documentos para generar el corpus desde
+  la app con un botón. Requisito previo: `generar_corpus.py` no incluía CHG-DEMO-03
+  (creado a mano) → regenerar lo habría perdido.
+- **Qué se construyó**: CHG-DEMO-03 integrado a `scripts/generar_corpus.py`
+  (YAML + estados/rutas/razones/roles_por_cambio en el ground_truth; regeneración
+  verificada idéntica, solo difiere fin de línea del YAML). `scripts/precomputar.py`
+  ahora cubre CHG-03 en embeddings. En `app.py`: helper `procesar_documentos()` que
+  corre `generar_corpus.py` + `precomputar.py --sin-api` como subprocesos y limpia
+  `st.cache_resource`; botón "Procesar documentos" en el sidebar.
+- Verificación: smoke del helper (16 docs + fichas + grafo + embeddings TF-IDF),
+  28 tests OK.
+
+### P7 — Renombrar "Reiniciar demo" → "Reiniciar Evaluación" ✅ COMPLETADO
+- El botón realmente solo limpia `st.session_state` (quita RT-7-003 y claves);
+  no regenera nada. Renombrado en `app.py` (sidebar + menciones en Proceso e intro)
+  y en `README.md`, `diseno_demo.md`, `AGENTS.md`.
+
+### P8 — Diccionario visible + rol "Gestor de proyecto" ✅ COMPLETADO
+- **Qué**: el usuario necesita ver el diccionario para entender qué implica el
+  trabajo, y aclaró que el usuario de la app NO es el ingeniero con todos los
+  detalles sino el **gestor de proyecto** que detecta el impacto (el ingeniero lo
+  confirma luego).
+- **Qué se construyó**: header de usuario cambiado de "Experto C-01" a
+  "**Gestor de proyecto** (contrato C-01 · confirma impacto con especialistas)".
+  En pestaña Corpus: sección "Diccionario de parámetros" con tabla completa
+  (código, nombre, dominio, unidad, sinónimos). Copy de Proceso Etapa 2 reescrito:
+  diccionario **auto-generable** por el auditor y afinado en conjunto
+  gestor + ingeniero. Tabla de actores y Etapa 6 actualizadas. README: sección
+  "Rol del usuario" reemplaza "Selección de rol".
+
+### P9 — LLM propone sinónimos/parámetros del diccionario ✅ COMPLETADO
+- **Qué**: en Proceso se decía que el diccionario se actualiza cuando el usuario
+  detecta un concepto nuevo; el usuario pidió que la herramienta **proponga** con
+  LLM para evitar omisiones.
+- **Qué se construyó**: en `src/auditor.py`, `sugerir_sinonimo_llm(celda, dicc,
+  contexto, cliente_llm)` que pregunta al LLM (cliente inyectable, igual patrón que
+  `agente.py`), valida que el código propuesto **exista en el catálogo** (nunca
+  alucina) y cae al fallback léxico sin API o si falla. `auditar_corpus`/`auditar_documento`
+  aceptan `usar_llm`. En app (Corpus): las sugerencias muestran origen
+  (🤖 LLM / 🔤 léxico).
+- Verificación: 4 tests nuevos en `tests/test_auditor.py` (cliente fake: código
+  válido, código inventado → fallback, offline → léxico, etiqueta origen).
+
+### P10 — Rediseño de la Auditoría de ingesta ✅ COMPLETADO
+- **Qué**: "no se entiende la auditoría de ingesta"; buscar otra forma de
+  evidenciarla en la pestaña Corpus.
+- **Qué se construyó**: sección reestructurada en 2 pasos claros. Paso 1 "Estado
+  del diccionario actual": celdas huérfanas con sugerencia y origen (LLM/léxico).
+  Paso 2 "¿Qué impacto se perdería si faltara un parámetro?": botón
+  "Simular diccionario incompleto" que compara completo vs sin P-CAP-001 (celdas
+  nuevas 11→14 y motor CHG-03 2→1 con el doc perdido PRO-ESP-0005) con métricas
+  deltas y `st.error`. Reemplaza el checkbox opaco anterior.
+- Verificación: `tests/test_app.py` (6 tests AppTest: 7 tabs, header gestor,
+  botones sidebar, diccionario, botón simular, reinicio). Suite total 38 tests OK.
+
+## Reglas de trabajo
+
+- Correr dentro del venv local: `.venv/bin/python`, `.venv/bin/streamlit`.
+- Verificar con `scripts/verificar_corpus.py` después de tocar el corpus.
+- No usar LLM en el camino crítico; la demo debe correr offline. Embeddings
+  **OpenAI** (fallback TF-IDF automático si no hay `OPENAI_API_KEY`/red).
+- Los docs 7, 8, 9, 10, 11 y 12 no deben contener formas léxicas del dominio
+  sísmico (ver V1) — de eso depende el mensaje M1.
+- `alcance_declarado` es semilla, nunca filtro.
+- No precargar la regla del datasheet (RT-7-003): se crea en vivo en la demo.
+- El motor debe ser **determinista**: nunca iterar sets para desempates/decisiones
+  (el hash seed del proceso cambia el orden); iterar siempre listas en orden de
+  declaración.
+- El entry point vigente es `wizard.py`; `app.py` (diseño v2) queda como
+  referencia y no debe romperse al editar helpers: `src/ui_common.py` es el lugar
+  para el código compartido de UI.
+- Tests **breves y puntuales**: AppTest mínimos (uno por escenario) + unit de la
+  lógica pura; priorizar el happy path. Los tests que no necesitan red deben
+  neutralizar embeddings/LLM con un fixture `_offline` (monkeypatch de
+  `src.semantica._openai_embedding` y `src.agente.hay_llm`/`src.auditor.hay_llm`).
+- `tests/test_app.py` y `tests/test_wizard.py` respaldan y restauran `data/` tras
+  cada test (`_restaurar_data`) para no contaminar el resto de la suite.

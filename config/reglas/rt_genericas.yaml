@@ -1,0 +1,61 @@
+- id: RT-1
+  nombre: "Especialidad primaria del dominio afectado dentro del alcance de área"
+  descripcion: >
+    Los documentos de las especialidades primarias del dominio afectado, ubicados
+    en las áreas del alcance declarado, quedan impactados de forma determinista.
+  condicion: "especialidad en dominio.especialidades_primarias y area en alcance.areas"
+  salida: DENTRO
+  grado_default: 1
+  autor: "Motor de reglas"
+
+- id: RT-3
+  nombre: "Documento que usa o define un parámetro del delta"
+  descripcion: >
+    Si la ficha registra un parámetro del delta (DEFINE o USA), el documento queda
+    impactado con evidencia textual citable.
+  condicion: "parametro del delta presente en ficha (usa o define)"
+  salida: DENTRO
+  grado_default: 1
+  autor: "Motor de reglas"
+
+- id: RT-4
+  nombre: "Documento que referencia una norma del delta"
+  descripcion: >
+    Si la ficha referencia una norma técnica incluida en el delta, el documento
+    queda impactado.
+  condicion: "norma del delta presente en ficha.normas_referenciadas"
+  salida: DENTRO
+  grado_default: 1
+  autor: "Motor de reglas"
+
+- id: RT-5
+  nombre: "Criterio de diseño (CRD) de especialidad primaria del dominio"
+  descripcion: >
+    Todo criterio de diseño de una especialidad primaria del dominio afectado
+    entra al conjunto de impacto, por ser la raíz normativa de la cadena.
+  condicion: "tipo == CRD y especialidad en dominio.especialidades_primarias"
+  salida: DENTRO
+  grado_default: 1
+  autor: "Motor de reglas"
+
+- id: RT-6
+  nombre: "Propagación por REFERENCIA desde nodos impactados"
+  descripcion: >
+    Un documento que referencia (REFERENCIA) a otro documento ya DENTRO se
+    considera impactado. La propagación recorre el grafo hasta 4 saltos desde
+    la raíz; la confianza decae con la distancia.
+  condicion: "existe ruta de REFERENCIA desde un nodo DENTRO, saltos <= 4"
+  salida: DENTRO
+  grado_default: 4
+  autor: "Motor de reglas"
+
+- id: RT-9
+  nombre: "Cruce de contrato: notificación de interfaz"
+  descripcion: >
+    Todo nodo DENTRO o REVISAR cuyo contrato difiera del alcance declarado
+    genera una notificación de interfaz hacia el otro contrato. El alcance
+    declarado es semilla, nunca filtro.
+  condicion: "contrato del documento no está en alcance.contratos"
+  salida: NOTIF_INTERFAZ
+  grado_default: 1
+  autor: "Motor de reglas"
