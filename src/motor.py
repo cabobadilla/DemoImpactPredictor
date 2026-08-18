@@ -245,7 +245,7 @@ class Motor:
                 grado=0,
                 confianza=0.0,
                 ruta=[],
-                evidencia=_razon_fuera(num, d, dominio, primarias),
+                evidencia=_razon_fuera(num, d, dominio, primarias, areas_alcance),
                 sin_huella_textual=False,
                 notificacion_interfaz=False,
                 contrato=d["contrato"],
@@ -287,11 +287,11 @@ def _jerarquia(estado: str) -> int:
     return {"DENTRO": 2, "REVISAR": 1, "FUERA": 0}.get(estado, 0)
 
 
-def _razon_fuera(num: str, d: dict, dominio: str, primarias: set) -> str:
+def _razon_fuera(num: str, d: dict, dominio: str, primarias: set, areas_alcance: set) -> str:
     partes = []
     if d["especialidad"] not in primarias:
         partes.append(f"{d['especialidad']} no es especialidad primaria del dominio {dominio}")
-    if d["area"] not in ("3400", "0000"):
+    if d["area"] not in (areas_alcance | {"0000"}):
         partes.append(f"área {d['area']} fuera del alcance")
     if not partes:
         partes.append("sin relación textual ni de referencia con el cambio")

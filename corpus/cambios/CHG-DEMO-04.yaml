@@ -1,0 +1,24 @@
+change_id: CHG-DEMO-04
+titulo: "Incremento de la demanda eléctrica del área de flotación"
+gatillo: cambio_de_alcance
+fecha_deteccion: 2026-08-12
+declarado_por: "Experto contrato C-01"
+
+delta:
+  parametros:
+    - codigo: P-ELE-001
+      nombre_local: "demanda eléctrica máxima"
+      valor_anterior: "10.200 kW"
+      valor_nuevo: "12.500 kW"
+      direccion: aumenta
+      magnitud_relativa: "+23%"
+  normas: []
+  entidades:
+    areas: ["3400"]
+
+alcance_declarado:
+  areas: ["3400"]
+  contratos: ["C-01"]
+  confianza_alcance: parcial
+
+magnitud_cualitativa: media

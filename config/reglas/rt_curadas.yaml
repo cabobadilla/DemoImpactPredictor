@@ -47,3 +47,33 @@
 # NOTA: RT-7-003 (datasheets de equipos con anclaje en cambio sísmico) NO está
 # precargada. Se crea en vivo durante la demo (pestaña Adjudicación) para
 # demostrar la incorporación de conocimiento del experto al motor.
+
+- id: RT-7-005
+  nombre: "Cambio hidráulico obliga revisión de datasheets de equipos de bombeo"
+  descripcion: >
+    Cuando el dominio afectado es hidráulico y el documento es un datasheet
+    (DTS) de equipos (MEC) en la misma área, los equipos de bombeo entran en
+    revisión.
+  condiciones:
+    dominio_afectado: hidraulico
+    especialidad_destino: MEC
+    tipo_destino_en: [DTS]
+    misma_area: true
+  salida: REVISAR
+  grado_default: 1
+  autor: "Líder de especialidad Hidráulica"
+
+- id: RT-7-006
+  nombre: "Cambio eléctrico obliga revisión de datasheets de motores"
+  descripcion: >
+    Cuando el dominio afectado es eléctrico y el documento es un datasheet
+    (DTS) de equipos (MEC) en la misma área, los equipos motorizados entran en
+    revisión.
+  condiciones:
+    dominio_afectado: electrico
+    especialidad_destino: MEC
+    tipo_destino_en: [DTS]
+    misma_area: true
+  salida: REVISAR
+  grado_default: 1
+  autor: "Líder de especialidad Eléctrica"

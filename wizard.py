@@ -2,9 +2,9 @@
 """Demo ImpactPredictor — recorrido guiado en 5 pasos (wizard.py, diseño v3).
 
 Flujo para el **gestor de proyecto**, sin pestañas:
-1 · Verificar la base documental (los 16 documentos crudos).
+1 · Verificar la base documental (los 30 documentos crudos).
 2 · Procesar el corpus (diccionario → ingesta → grafo; línea base como respaldo).
-3 · Definir el cambio (3 propuestos o describirlo: el LLM lo redacta y valida).
+3 · Definir el cambio (5 propuestos o describirlo: el LLM lo redacta y valida).
 4 · Análisis por capas (palabra clave → semántica → motor), incremental y con racional.
 5 · Aceptar · documentar el análisis · próximos pasos (con LLM si hay API).
 
@@ -67,6 +67,8 @@ FORMATO_CAMBIOS = {
     "CHG-DEMO-01": "CHG-DEMO-01 (normativo sísmico)",
     "CHG-DEMO-02": "CHG-DEMO-02 (geotécnico)",
     "CHG-DEMO-03": "CHG-DEMO-03 (capacidad)",
+    "CHG-DEMO-04": "CHG-DEMO-04 (eléctrico)",
+    "CHG-DEMO-05": "CHG-DEMO-05 (hidráulico)",
 }
 
 
@@ -119,9 +121,9 @@ def paso_1_verificar_base() -> None:
     st.header("Paso 1 · Verificar la base documental")
     st.markdown(
         "Antes de analizar nada, confirma que la **base documental** de tu proyecto "
-        "está completa. Estos son los 16 documentos crudos del área 3400 (flotación) "
+        "está completa. Estos son los 30 documentos crudos del área 3400 (flotación) "
         "y del área transversal: memorias, planos, especificaciones y datasheets de "
-        "7 especialidades y 2 contratos."
+        "9 especialidades y 2 contratos."
     )
 
     registro = cargar_registro()
@@ -285,8 +287,8 @@ def paso_2_procesar_corpus() -> None:
 def paso_3_definir_cambio() -> None:
     st.header("Paso 3 · Definir el cambio")
     st.markdown(
-        "Ahora defines **qué cambia** en el diseño. Puedes elegir uno de los tres "
-        "cambios de prueba **o describir tu propio cambio**: el LLM lo redacta como "
+        "Ahora defines **qué cambia** en el diseño. Puedes elegir uno de los cambios "
+        "de prueba **o describir tu propio cambio**: el LLM lo redacta como "
         "delta estructurado y lo valida contra el catálogo. Solo se evalúa lo que el "
         "motor puede resolver (reglas + grafo); el LLM **nunca decide** el impacto."
     )
@@ -484,7 +486,7 @@ def paso_4_analisis() -> None:
             num = row["doc_number"]
             filas_cob.append({
                 "Documento": num,
-                "Tipo": TAXONOMIA.get(registro.loc[num, "tipo"], ""),
+                "Tipo": TAXONOMIA["tipos"].get(registro.loc[num, "tipo"], ""),
                 "Palabra clave": "✓" if num in set(k) else "—",
                 "Semántica": "✓" if num in set(s) else "—",
                 "Por qué el texto no lo ve": explicar_perdida(num, row, fichas, None, set(cambio.parametros_delta())),

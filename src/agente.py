@@ -27,6 +27,8 @@ import unicodedata
 from datetime import date
 from typing import Dict, List, Optional
 
+import yaml
+
 from src.extraccion import cargar_diccionario
 from src.modelos import Cambio
 
@@ -39,7 +41,12 @@ RE_NORMA = re.compile(
     r"(NCh\s?\d+(?::\d{4})?|ISO\s?\d+[-\d]*|ASME\s?B31\.\d|AISC\s?\d+[-\d]*"
     r"|ASTM\s?D\d+|AWS\s?D1\.\d|ACI\s?\d+[-\d]*)"
 )
-AREAS_CONOCIDAS = {"0000", "3400", "3500"}
+def _cargar_areas() -> set:
+    with open(os.path.join(ROOT, "config", "taxonomia.yaml"), encoding="utf-8") as f:
+        return set(yaml.safe_load(f)["areas"])
+
+
+AREAS_CONOCIDAS = _cargar_areas()
 CONTRATOS_CONOCIDOS = {"C-01", "C-02"}
 
 
@@ -186,8 +193,8 @@ def _catalogo_para_llm() -> str:
         lineas.append(f"- {cod}: {p.nombre} [{p.dominio}] | sinonimos: {sinonimos}")
     lineas.append("")
     lineas.append("NORMAS CONOCIDAS EN EL CORPUS: " + ", ".join(sorted(_normas_conocidas())))
-    lineas.append("AREAS: 0000, 3400, 3500")
-    lineas.append("CONTRATOS: C-01, C-02")
+    lineas.append("AREAS: " + ", ".join(sorted(AREAS_CONOCIDAS)))
+    lineas.append("CONTRATOS: " + ", ".join(sorted(CONTRATOS_CONOCIDOS)))
     return "\n".join(lineas)
 
 

@@ -29,3 +29,11 @@ piping:
 ambiental:
   especialidades_primarias: [AMB]
   especialidades_secundarias: [MEC]
+
+electrico:
+  especialidades_primarias: [ELE]
+  especialidades_secundarias: [MEC, EST]
+
+hidraulico:
+  especialidades_primarias: [HID]
+  especialidades_secundarias: [PIP, MEC, ELE]

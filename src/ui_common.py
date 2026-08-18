@@ -37,7 +37,14 @@ from src.motor import (  # noqa: E402
 from src.semantica import _leer_cache_info, buscar_semantica_impl  # noqa: E402
 from src import agente  # noqa: E402
 
-CAMBIOS = ["CHG-DEMO-01", "CHG-DEMO-02", "CHG-DEMO-03"]
+def _cargar_cambios() -> list:
+    cambios_dir = os.path.join(ROOT, "corpus", "cambios")
+    return sorted(
+        os.path.splitext(n)[0] for n in os.listdir(cambios_dir) if n.endswith(".yaml")
+    )
+
+
+CAMBIOS = _cargar_cambios()
 
 
 # ── Carga de artefactos (caché determinista) ─────────────────────────────
@@ -152,6 +159,7 @@ TAXONOMIA = yaml.safe_load(open(os.path.join(ROOT, "config", "taxonomia.yaml"), 
 COLOR_ESP = {
     "EST": "#2E86AB", "CIV": "#A23B72", "GEO": "#7A8450", "PIP": "#E09F3E",
     "MEC": "#9C6B30", "PRO": "#5D576B", "AMB": "#3B8EA5",
+    "ELE": "#8E44AD", "HID": "#1ABC9C",
 }
 COLOR_DOMINIO = {
     "estructural": "#C0392B",
@@ -162,6 +170,8 @@ COLOR_DOMINIO = {
     "mecanica": "#2C3E50",
     "piping": "#B7950B",
     "ambiental": "#27AE60",
+    "electrico": "#8E44AD",
+    "hidraulico": "#1ABC9C",
 }
 COLOR_NORMA = "#95A5A6"
 COLOR_ARISTA = {
@@ -235,7 +245,7 @@ def dot_grafo(completo: bool = True) -> str:
         if tipo == "documento":
             num = datos["doc_number"]
             esp = registro.loc[num, "especialidad"] if num in registro.index else "?"
-            tipo_doc = TAXONOMIA.get(registro.loc[num, "tipo"], "") if num in registro.index else ""
+            tipo_doc = TAXONOMIA["tipos"].get(registro.loc[num, "tipo"], "") if num in registro.index else ""
             fill = COLOR_ESP.get(esp, "#eeeeee")
             lineas.append(
                 f'  "{n}" [label="{num}\\n{esp} · {tipo_doc}", shape=box, '
@@ -339,7 +349,7 @@ def explicar_detalle(r, ev, registro) -> None:
     """Narrativa por documento: por qué se detecta o descarta el impacto."""
     fila = registro.loc[r.doc_number]
     st.subheader(f"{r.doc_number} — {badge(r.estado)}")
-    st.caption(f"{TAXONOMIA.get(fila['tipo'], fila['tipo'])} · {fila['especialidad']} · "
+    st.caption(f"{TAXONOMIA['tipos'].get(fila['tipo'], fila['tipo'])} · {fila['especialidad']} · "
                f"área {fila['area']} · contrato {fila['contrato']} · {fila['doc_title']}")
 
     if r.estado == "FUERA":

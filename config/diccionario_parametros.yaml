@@ -68,3 +68,45 @@
   dominio: ambiental
   unidad: grados C
   sinonimos: ["temperatura ambiente de diseño", "temperatura de diseño ambiental", "temperatura mínima de diseño"]
+
+- codigo: P-ELE-001
+  nombre: "demanda eléctrica máxima"
+  dominio: electrico
+  unidad: kW
+  sinonimos: ["demanda eléctrica máxima", "demanda eléctrica", "demanda máxima", "carga eléctrica conectada"]
+
+- codigo: P-ELE-002
+  nombre: "caída de tensión admisible"
+  dominio: electrico
+  unidad: V
+  sinonimos: ["caída de tensión admisible", "caída de tensión", "caída de voltaje"]
+
+- codigo: P-ELE-003
+  nombre: "corriente de cortocircuito de diseño"
+  dominio: electrico
+  unidad: kA
+  sinonimos: ["corriente de cortocircuito de diseño", "corriente de cortocircuito", "kA de cortocircuito", "Icc"]
+
+- codigo: P-HID-001
+  nombre: "caudal de bombeo"
+  dominio: hidraulico
+  unidad: L/s
+  sinonimos: ["caudal de bombeo", "caudal de la bomba", "caudal de diseño"]
+
+- codigo: P-HID-002
+  nombre: "altura de elevación"
+  dominio: hidraulico
+  unidad: m
+  sinonimos: ["altura de elevación", "altura de carga", "altura manométrica"]
+
+- codigo: P-HID-003
+  nombre: "presión de diseño de la línea"
+  dominio: hidraulico
+  unidad: bar
+  sinonimos: ["presión de diseño de la línea", "presión de diseño", "presión de operación", "P_diseño"]
+
+- codigo: P-MAT-003
+  nombre: "recubrimiento del hormigón"
+  dominio: materiales
+  unidad: mm
+  sinonimos: ["recubrimiento del hormigón", "recubrimiento de las armaduras", "recubrimiento nominal", "recubrimiento"]

@@ -1,7 +1,24 @@
-CRD: "Criterio de Diseño"
-ESP: "Especificación Técnica"
-MCA: "Memoria de Cálculo"
-PLA: "Plano"
-MTO: "Cubicación"
-DTS: "Datasheet"
-FIL: "Filosofía"
+areas:
+  "0000": "0000 — Transversal"
+  "3400": "3400 — Flotación"
+  "3500": "3500 — Espesadores"
+
+especialidades:
+  EST: "EST — Estructuras"
+  CIV: "CIV — Civil"
+  GEO: "GEO — Geotecnia"
+  PIP: "PIP — Piping"
+  MEC: "MEC — Mecánica"
+  PRO: "PRO — Procesos"
+  AMB: "AMB — Ambiental"
+  ELE: "ELE — Eléctrica"
+  HID: "HID — Hidráulica"
+
+tipos:
+  CRD: "Criterio de Diseño"
+  ESP: "Especificación Técnica"
+  MCA: "Memoria de Cálculo"
+  PLA: "Plano"
+  MTO: "Cubicación"
+  DTS: "Datasheet"
+  FIL: "Filosofía"

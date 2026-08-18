@@ -1,0 +1,308 @@
+# Manifiesto del corpus: fuente única de la verificación y del ground truth.
+#
+# - sin_huella: documentos que NO deben contener formas léxicas del dominio
+#   sísmico (V1 de scripts/verificar_corpus.py).
+# - arbol_esperado: aristas de referencia [doc, doc_referenciado] que el corpus
+#   debe contener exactamente (V5).
+# - roles: rol global de cada documento (se usa como fallback por cambio).
+# - cambios: por change_id → estados/rutas/razones/roles. Para cada documento
+#   del registro, el estado se toma de `estados` (por defecto FUERA); rol desde
+#   `roles` del cambio o el global; ruta/razon de los mapas correspondientes.
+
+sin_huella:
+  - PRJ-3400-EST-PLA-0210
+  - PRJ-3400-CIV-PLA-0231
+  - PRJ-3400-EST-MTO-0301
+  - PRJ-3400-PIP-ESP-0031
+  - PRJ-3400-PIP-PLA-0245
+  - PRJ-3400-MEC-DTS-0118
+  - PRJ-3400-ELE-PLA-0211
+  - PRJ-3400-HID-PLA-0212
+  - PRJ-3400-EST-PLA-0213
+  - PRJ-3400-EST-MTO-0302
+
+arbol_esperado:
+  - [PRJ-3400-EST-ESP-0011, PRJ-0000-EST-CRD-0001]
+  - [PRJ-3400-EST-MCA-0042, PRJ-3400-EST-ESP-0011]
+  - [PRJ-3400-EST-MCA-0042, PRJ-0000-EST-CRD-0001]
+  - [PRJ-3400-EST-PLA-0210, PRJ-3400-EST-MCA-0042]
+  - [PRJ-3400-EST-MTO-0301, PRJ-3400-EST-PLA-0210]
+  - [PRJ-0000-CIV-CRD-0001, PRJ-0000-EST-CRD-0001]
+  - [PRJ-3400-CIV-ESP-0021, PRJ-0000-CIV-CRD-0001]
+  - [PRJ-3400-CIV-MCA-0055, PRJ-3400-CIV-ESP-0021]
+  - [PRJ-3400-CIV-MCA-0055, PRJ-3400-GEO-MCA-0061]
+  - [PRJ-3400-CIV-MCA-0055, PRJ-0000-CIV-CRD-0001]
+  - [PRJ-3400-CIV-PLA-0231, PRJ-3400-CIV-MCA-0055]
+  - [PRJ-3400-PIP-PLA-0245, PRJ-3400-PIP-ESP-0031]
+  - [PRJ-3400-ELE-CRD-0002, PRJ-0000-EST-CRD-0001]
+  - [PRJ-3400-ELE-ESP-0012, PRJ-3400-ELE-CRD-0002]
+  - [PRJ-3400-ELE-MCA-0043, PRJ-3400-ELE-ESP-0012]
+  - [PRJ-3400-ELE-MCA-0043, PRJ-3400-ELE-CRD-0002]
+  - [PRJ-3400-ELE-PLA-0211, PRJ-3400-ELE-MCA-0043]
+  - [PRJ-3400-HID-CRD-0003, PRJ-0000-EST-CRD-0001]
+  - [PRJ-3400-HID-ESP-0013, PRJ-3400-HID-CRD-0003]
+  - [PRJ-3400-HID-MCA-0044, PRJ-3400-HID-ESP-0013]
+  - [PRJ-3400-HID-MCA-0044, PRJ-3400-HID-CRD-0003]
+  - [PRJ-3400-HID-PLA-0212, PRJ-3400-HID-MCA-0044]
+  - [PRJ-3400-EST-ESP-0008, PRJ-0000-EST-CRD-0001]
+  - [PRJ-3400-EST-MCA-0045, PRJ-3400-EST-ESP-0008]
+  - [PRJ-3400-EST-MCA-0045, PRJ-3400-ELE-PLA-0211]
+  - [PRJ-3400-EST-PLA-0213, PRJ-3400-EST-MCA-0045]
+  - [PRJ-3400-EST-MTO-0302, PRJ-3400-EST-PLA-0213]
+
+roles:
+  PRJ-0000-EST-CRD-0001: "Raíz. Define P-SIS-003, P-SIS-005"
+  PRJ-0000-CIV-CRD-0001: "Raíz. Usa P-SIS-003 y P-GEO-001"
+  PRJ-3400-EST-ESP-0011: "Mención explícita"
+  PRJ-3400-CIV-ESP-0021: "Sin mención sísmica; impacto por carga"
+  PRJ-3400-EST-MCA-0042: "Parámetro solo en tabla"
+  PRJ-3400-CIV-MCA-0055: "Nodo de convergencia de ambos cambios"
+  PRJ-3400-EST-PLA-0210: "Herencia sin huella textual"
+  PRJ-3400-CIV-PLA-0231: "Herencia sin huella textual"
+  PRJ-3400-EST-MTO-0301: "Hoja del árbol, 4 saltos"
+  PRJ-3400-PIP-ESP-0031: "Segunda ola + cruce de contrato"
+  PRJ-3400-PIP-PLA-0245: "Herencia + cruce de contrato"
+  PRJ-3400-MEC-DTS-0118: "Impacto por entidad + cruce"
+  PRJ-0000-AMB-FIL-0003: "Distractor léxico"
+  PRJ-3400-PRO-ESP-0005: "Distractor léxico de CHG-02"
+  PRJ-3500-EST-MCA-0080: "Distractor de área"
+  PRJ-3400-GEO-MCA-0061: "Raíz de CHG-02"
+  PRJ-3400-ELE-CRD-0002: "Raíz eléctrica. Define P-ELE-001/002/003"
+  PRJ-3400-ELE-ESP-0012: "Mención explícita"
+  PRJ-3400-ELE-MCA-0043: "Parámetro en tabla"
+  PRJ-3400-ELE-PLA-0211: "Herencia sin huella textual"
+  PRJ-3500-ELE-MCA-0081: "Distractor de área"
+  PRJ-3400-HID-CRD-0003: "Raíz hidráulica. Define P-HID-001/002/003"
+  PRJ-3400-HID-ESP-0013: "Mención explícita"
+  PRJ-3400-HID-MCA-0044: "Parámetro en tabla"
+  PRJ-3400-HID-PLA-0212: "Herencia sin huella textual"
+  PRJ-3400-MEC-DTS-0119: "Cruce de contrato: bomba usa P-HID-001/002"
+  PRJ-3400-EST-ESP-0008: "Mención explícita de P-MAT-002/003"
+  PRJ-3400-EST-MCA-0045: "Nodo de convergencia ELE→EST"
+  PRJ-3400-EST-PLA-0213: "Herencia sin huella textual"
+  PRJ-3400-EST-MTO-0302: "Hoja del árbol, solo cantidades"
+
+cambios:
+  CHG-DEMO-01:
+    estados:
+      PRJ-0000-EST-CRD-0001: DENTRO
+      PRJ-0000-CIV-CRD-0001: DENTRO
+      PRJ-3400-EST-ESP-0011: DENTRO
+      PRJ-3400-CIV-ESP-0021: DENTRO
+      PRJ-3400-EST-MCA-0042: DENTRO
+      PRJ-3400-CIV-MCA-0055: DENTRO
+      PRJ-3400-EST-PLA-0210: DENTRO
+      PRJ-3400-CIV-PLA-0231: DENTRO
+      PRJ-3400-EST-MTO-0301: DENTRO
+      PRJ-3400-PIP-ESP-0031: DENTRO
+      PRJ-3400-PIP-PLA-0245: DENTRO
+      PRJ-3400-MEC-DTS-0118: DENTRO
+      PRJ-3400-ELE-CRD-0002: DENTRO
+      PRJ-3400-ELE-ESP-0012: DENTRO
+      PRJ-3400-ELE-MCA-0043: DENTRO
+      PRJ-3400-ELE-PLA-0211: DENTRO
+      PRJ-3400-HID-CRD-0003: DENTRO
+      PRJ-3400-HID-ESP-0013: DENTRO
+      PRJ-3400-HID-MCA-0044: DENTRO
+      PRJ-3400-HID-PLA-0212: DENTRO
+      PRJ-3400-EST-ESP-0008: DENTRO
+      PRJ-3400-EST-MCA-0045: DENTRO
+      PRJ-3400-EST-PLA-0213: DENTRO
+      PRJ-3400-EST-MTO-0302: DENTRO
+      PRJ-0000-AMB-FIL-0003: FUERA
+      PRJ-3400-PRO-ESP-0005: FUERA
+      PRJ-3500-EST-MCA-0080: FUERA
+      PRJ-3400-GEO-MCA-0061: FUERA
+      PRJ-3500-ELE-MCA-0081: FUERA
+      PRJ-3400-MEC-DTS-0119: FUERA
+    rutas:
+      PRJ-0000-EST-CRD-0001: "raíz"
+      PRJ-0000-CIV-CRD-0001: "raíz"
+      PRJ-3400-EST-ESP-0011: "PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0011"
+      PRJ-3400-CIV-ESP-0021: "PRJ-0000-CIV-CRD-0001 → PRJ-3400-CIV-ESP-0021"
+      PRJ-3400-EST-MCA-0042: "PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0011 → PRJ-3400-EST-MCA-0042"
+      PRJ-3400-CIV-MCA-0055: "PRJ-0000-CIV-CRD-0001 → PRJ-3400-CIV-ESP-0021 → PRJ-3400-CIV-MCA-0055"
+      PRJ-3400-EST-PLA-0210: "PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0011 → PRJ-3400-EST-MCA-0042 → PRJ-3400-EST-PLA-0210"
+      PRJ-3400-CIV-PLA-0231: "PRJ-0000-CIV-CRD-0001 → PRJ-3400-CIV-ESP-0021 → PRJ-3400-CIV-MCA-0055 → PRJ-3400-CIV-PLA-0231"
+      PRJ-3400-EST-MTO-0301: "PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0011 → PRJ-3400-EST-MCA-0042 → PRJ-3400-EST-PLA-0210 → PRJ-3400-EST-MTO-0301"
+      PRJ-3400-PIP-ESP-0031: "regla curada RT-7-001"
+      PRJ-3400-PIP-PLA-0245: "PRJ-3400-PIP-ESP-0031 → PRJ-3400-PIP-PLA-0245"
+      PRJ-3400-MEC-DTS-0118: "regla curada RT-7-003 (creada en vivo)"
+      PRJ-3400-ELE-CRD-0002: "PRJ-0000-EST-CRD-0001 → PRJ-3400-ELE-CRD-0002"
+      PRJ-3400-ELE-ESP-0012: "PRJ-0000-EST-CRD-0001 → PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-ESP-0012"
+      PRJ-3400-ELE-MCA-0043: "PRJ-0000-EST-CRD-0001 → PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-MCA-0043"
+      PRJ-3400-ELE-PLA-0211: "PRJ-0000-EST-CRD-0001 → PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-MCA-0043 → PRJ-3400-ELE-PLA-0211"
+      PRJ-3400-HID-CRD-0003: "PRJ-0000-EST-CRD-0001 → PRJ-3400-HID-CRD-0003"
+      PRJ-3400-HID-ESP-0013: "PRJ-0000-EST-CRD-0001 → PRJ-3400-HID-CRD-0003 → PRJ-3400-HID-ESP-0013"
+      PRJ-3400-HID-MCA-0044: "PRJ-0000-EST-CRD-0001 → PRJ-3400-HID-CRD-0003 → PRJ-3400-HID-MCA-0044"
+      PRJ-3400-HID-PLA-0212: "PRJ-0000-EST-CRD-0001 → PRJ-3400-HID-CRD-0003 → PRJ-3400-HID-MCA-0044 → PRJ-3400-HID-PLA-0212"
+      PRJ-3400-EST-ESP-0008: "PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0008"
+      PRJ-3400-EST-MCA-0045: "PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0008 → PRJ-3400-EST-MCA-0045"
+      PRJ-3400-EST-PLA-0213: "PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0008 → PRJ-3400-EST-MCA-0045 → PRJ-3400-EST-PLA-0213"
+      PRJ-3400-EST-MTO-0302: "PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0008 → PRJ-3400-EST-MCA-0045 → PRJ-3400-EST-PLA-0213 → PRJ-3400-EST-MTO-0302"
+    razones:
+      PRJ-3400-EST-MCA-0042: "Parámetro sísmico solo en tabla de combinaciones de carga"
+      PRJ-3400-EST-PLA-0210: "Herencia sin huella textual: no menciona el parámetro; referencia la memoria de cálculo"
+      PRJ-3400-CIV-PLA-0231: "Herencia sin huella textual: no menciona el parámetro; referencia la memoria de cálculo"
+      PRJ-3400-EST-MTO-0301: "Hoja del árbol: alcanzado a 4 saltos, solo cantidades"
+      PRJ-3400-PIP-ESP-0031: "Segunda ola inter-disciplina: sin referencia ni mención; regla curada"
+      PRJ-3400-PIP-PLA-0245: "Herencia + cruce de contrato: propaga desde soportería de piping"
+      PRJ-3400-MEC-DTS-0118: "Impacto por entidad: datasheet de equipo anclado (regla creada en vivo)"
+      PRJ-3400-ELE-CRD-0002: "Adopta las cargas del criterio estructural (cadena de gobernanza ELE)"
+      PRJ-3400-ELE-ESP-0012: "Herencia: especificación eléctrica que referencia el CRD eléctrico"
+      PRJ-3400-ELE-MCA-0043: "Herencia: memoria eléctrica que referencia el CRD eléctrico"
+      PRJ-3400-ELE-PLA-0211: "Herencia sin huella textual: plano de bandejas que referencia la memoria eléctrica"
+      PRJ-3400-HID-CRD-0003: "Adopta las cargas del criterio estructural (cadena de gobernanza HID)"
+      PRJ-3400-HID-ESP-0013: "Herencia: especificación hidráulica que referencia el CRD hidráulico"
+      PRJ-3400-HID-MCA-0044: "Herencia: memoria hidráulica que referencia el CRD hidráulico"
+      PRJ-3400-HID-PLA-0212: "Herencia sin huella textual: plano de redes que referencia la memoria hidráulica"
+      PRJ-3400-EST-ESP-0008: "ESP estructural del área del alcance"
+      PRJ-3400-EST-MCA-0045: "Herencia: memoria de fundaciones de bandejas que referencia el ESP estructural"
+      PRJ-3400-EST-PLA-0213: "Herencia sin huella textual: plano de fundaciones de bandejas"
+      PRJ-3400-EST-MTO-0302: "Herencia sin huella textual: hoja del árbol, solo cantidades"
+
+  CHG-DEMO-02:
+    estados:
+      PRJ-0000-CIV-CRD-0001: DENTRO
+      PRJ-3400-CIV-ESP-0021: DENTRO
+      PRJ-3400-CIV-MCA-0055: DENTRO
+      PRJ-3400-CIV-PLA-0231: DENTRO
+      PRJ-3400-GEO-MCA-0061: DENTRO
+      PRJ-3400-EST-MCA-0042: REVISAR
+      PRJ-3400-MEC-DTS-0118: REVISAR
+      PRJ-3400-MEC-DTS-0119: REVISAR
+      PRJ-3400-EST-MCA-0045: REVISAR
+    rutas:
+      PRJ-0000-CIV-CRD-0001: "raíz"
+      PRJ-3400-CIV-ESP-0021: "PRJ-0000-CIV-CRD-0001 → PRJ-3400-CIV-ESP-0021"
+      PRJ-3400-CIV-MCA-0055: "PRJ-3400-GEO-MCA-0061 → PRJ-3400-CIV-MCA-0055"
+      PRJ-3400-CIV-PLA-0231: "PRJ-3400-GEO-MCA-0061 → PRJ-3400-CIV-MCA-0055 → PRJ-3400-CIV-PLA-0231"
+      PRJ-3400-GEO-MCA-0061: "raíz"
+    razones:
+      PRJ-3400-EST-MCA-0042: "Cambio de capacidad de soporte obliga revisión de estructuras soportadas"
+      PRJ-3400-MEC-DTS-0118: "Cambio geotécnico obliga revisión de datasheets de equipos con anclaje"
+      PRJ-3400-CIV-MCA-0055: "Nodo de convergencia: usa q_adm del informe geotécnico"
+      PRJ-3400-EST-MCA-0045: "Cambio de capacidad de soporte obliga revisión de estructuras soportadas"
+      PRJ-3400-MEC-DTS-0119: "Cambio geotécnico obliga revisión de datasheets de equipos con anclaje"
+
+  CHG-DEMO-03:
+    estados:
+      PRJ-3400-MEC-DTS-0118: DENTRO
+      PRJ-3400-PRO-ESP-0005: DENTRO
+    roles:
+      PRJ-0000-EST-CRD-0001: "Raíz estructural no ligada a capacidad"
+      PRJ-0000-CIV-CRD-0001: "Raíz civil no ligada a capacidad"
+      PRJ-3400-EST-ESP-0011: "Estructuras no afectadas por capacidad"
+      PRJ-3400-CIV-ESP-0021: "Civil no afectado por capacidad"
+      PRJ-3400-EST-MCA-0042: "Estructuras no afectadas por capacidad"
+      PRJ-3400-CIV-MCA-0055: "Civil no afectado por capacidad"
+      PRJ-3400-EST-PLA-0210: "Plano no afectado por capacidad"
+      PRJ-3400-CIV-PLA-0231: "Plano no afectado por capacidad"
+      PRJ-3400-EST-MTO-0301: "Cubicación no afectada por capacidad"
+      PRJ-3400-PIP-ESP-0031: "Piping no afectado por capacidad"
+      PRJ-3400-PIP-PLA-0245: "Piping no afectado por capacidad"
+      PRJ-3400-MEC-DTS-0118: "Usa P-MEC-002 (potencia del agitador)"
+      PRJ-0000-AMB-FIL-0003: "Distractor léxico"
+      PRJ-3400-PRO-ESP-0005: "Define P-CAP-001 (capacidad de tratamiento)"
+      PRJ-3500-EST-MCA-0080: "Distractor de área"
+      PRJ-3400-GEO-MCA-0061: "Geotecnia no afectada por capacidad"
+      PRJ-3400-ELE-CRD-0002: "Eléctrica no afectada por capacidad"
+      PRJ-3400-ELE-ESP-0012: "Eléctrica no afectada por capacidad"
+      PRJ-3400-ELE-MCA-0043: "Eléctrica no afectada por capacidad"
+      PRJ-3400-ELE-PLA-0211: "Eléctrica no afectada por capacidad"
+      PRJ-3500-ELE-MCA-0081: "Eléctrica no afectada por capacidad"
+      PRJ-3400-HID-CRD-0003: "Hidráulica no afectada por capacidad"
+      PRJ-3400-HID-ESP-0013: "Hidráulica no afectada por capacidad"
+      PRJ-3400-HID-MCA-0044: "Hidráulica no afectada por capacidad"
+      PRJ-3400-HID-PLA-0212: "Hidráulica no afectada por capacidad"
+      PRJ-3400-MEC-DTS-0119: "Bomba no afectada por capacidad"
+      PRJ-3400-EST-ESP-0008: "Estructuras no afectadas por capacidad"
+      PRJ-3400-EST-MCA-0045: "Estructuras no afectadas por capacidad"
+      PRJ-3400-EST-PLA-0213: "Estructuras no afectadas por capacidad"
+      PRJ-3400-EST-MTO-0302: "Estructuras no afectadas por capacidad"
+    razones:
+      PRJ-0000-EST-CRD-0001: "Sin relación con capacidad de tratamiento"
+      PRJ-0000-CIV-CRD-0001: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-EST-ESP-0011: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-CIV-ESP-0021: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-EST-MCA-0042: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-CIV-MCA-0055: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-EST-PLA-0210: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-CIV-PLA-0231: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-EST-MTO-0301: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-PIP-ESP-0031: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-PIP-PLA-0245: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-MEC-DTS-0118: "Reducción de potencia por menor capacidad"
+      PRJ-0000-AMB-FIL-0003: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-PRO-ESP-0005: "Reducción 30% de capacidad de planta"
+      PRJ-3500-EST-MCA-0080: "Área 3500 fuera del alcance"
+      PRJ-3400-GEO-MCA-0061: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-ELE-CRD-0002: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-ELE-ESP-0012: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-ELE-MCA-0043: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-ELE-PLA-0211: "Sin relación con capacidad de tratamiento"
+      PRJ-3500-ELE-MCA-0081: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-HID-CRD-0003: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-HID-ESP-0013: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-HID-MCA-0044: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-HID-PLA-0212: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-MEC-DTS-0119: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-EST-ESP-0008: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-EST-MCA-0045: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-EST-PLA-0213: "Sin relación con capacidad de tratamiento"
+      PRJ-3400-EST-MTO-0302: "Sin relación con capacidad de tratamiento"
+
+  CHG-DEMO-04:
+    estados:
+      PRJ-3400-ELE-CRD-0002: DENTRO
+      PRJ-3400-ELE-ESP-0012: DENTRO
+      PRJ-3400-ELE-MCA-0043: DENTRO
+      PRJ-3400-ELE-PLA-0211: DENTRO
+      PRJ-3400-EST-MCA-0045: DENTRO
+      PRJ-3400-EST-PLA-0213: DENTRO
+      PRJ-3400-EST-MTO-0302: DENTRO
+      PRJ-3400-MEC-DTS-0118: REVISAR
+      PRJ-3400-MEC-DTS-0119: REVISAR
+    rutas:
+      PRJ-3400-ELE-CRD-0002: "raíz"
+      PRJ-3400-ELE-ESP-0012: "PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-ESP-0012"
+      PRJ-3400-ELE-MCA-0043: "PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-MCA-0043"
+      PRJ-3400-ELE-PLA-0211: "PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-MCA-0043 → PRJ-3400-ELE-PLA-0211"
+      PRJ-3400-EST-MCA-0045: "PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-MCA-0043 → PRJ-3400-ELE-PLA-0211 → PRJ-3400-EST-MCA-0045"
+      PRJ-3400-EST-PLA-0213: "PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-MCA-0043 → PRJ-3400-ELE-PLA-0211 → PRJ-3400-EST-MCA-0045 → PRJ-3400-EST-PLA-0213"
+      PRJ-3400-EST-MTO-0302: "PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-MCA-0043 → PRJ-3400-ELE-PLA-0211 → PRJ-3400-EST-MCA-0045 → PRJ-3400-EST-PLA-0213 → PRJ-3400-EST-MTO-0302"
+      PRJ-3400-MEC-DTS-0118: "regla curada RT-7-006"
+      PRJ-3400-MEC-DTS-0119: "regla curada RT-7-006"
+    razones:
+      PRJ-3400-ELE-CRD-0002: "Define P-ELE-001 (demanda eléctrica máxima)"
+      PRJ-3400-ELE-ESP-0012: "Define P-ELE-001 (demanda eléctrica máxima)"
+      PRJ-3400-ELE-MCA-0043: "Usa P-ELE-001 en tabla de cálculo"
+      PRJ-3400-ELE-PLA-0211: "Herencia sin huella textual: plano de bandejas que referencia la memoria eléctrica"
+      PRJ-3400-EST-MCA-0045: "Propagación ELE→EST: memoria de fundaciones de bandejas soportadas"
+      PRJ-3400-EST-PLA-0213: "Herencia sin huella textual: plano de fundaciones de bandejas"
+      PRJ-3400-EST-MTO-0302: "Herencia sin huella textual: hoja del árbol, solo cantidades"
+      PRJ-3400-MEC-DTS-0118: "Cambio eléctrico obliga revisión de datasheets de motores"
+      PRJ-3400-MEC-DTS-0119: "Cambio eléctrico obliga revisión de datasheets de motores"
+
+  CHG-DEMO-05:
+    estados:
+      PRJ-3400-HID-CRD-0003: DENTRO
+      PRJ-3400-HID-ESP-0013: DENTRO
+      PRJ-3400-HID-MCA-0044: DENTRO
+      PRJ-3400-HID-PLA-0212: DENTRO
+      PRJ-3400-MEC-DTS-0119: DENTRO
+      PRJ-3400-MEC-DTS-0118: REVISAR
+    rutas:
+      PRJ-3400-HID-CRD-0003: "raíz"
+      PRJ-3400-HID-ESP-0013: "PRJ-3400-HID-CRD-0003 → PRJ-3400-HID-ESP-0013"
+      PRJ-3400-HID-MCA-0044: "PRJ-3400-HID-CRD-0003 → PRJ-3400-HID-MCA-0044"
+      PRJ-3400-HID-PLA-0212: "PRJ-3400-HID-CRD-0003 → PRJ-3400-HID-MCA-0044 → PRJ-3400-HID-PLA-0212"
+      PRJ-3400-MEC-DTS-0119: "delta directo (usa P-HID-001 y P-HID-002)"
+      PRJ-3400-MEC-DTS-0118: "regla curada RT-7-005"
+    razones:
+      PRJ-3400-HID-CRD-0003: "Define P-HID-001 y P-HID-002"
+      PRJ-3400-HID-ESP-0013: "Define P-HID-001 (caudal de bombeo)"
+      PRJ-3400-HID-MCA-0044: "Usa P-HID-001 en tabla de cálculo"
+      PRJ-3400-HID-PLA-0212: "Herencia sin huella textual: plano de redes que referencia la memoria hidráulica"
+      PRJ-3400-MEC-DTS-0119: "Datasheet de bomba: usa P-HID-001 y P-HID-002"
+      PRJ-3400-MEC-DTS-0118: "Cambio hidráulico obliga revisión de datasheets de equipos de bombeo"

@@ -18,34 +18,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 RE_TERMINOS_SISMICOS = re.compile(r"sism|nch2369|amortiguamiento|corte basal|coeficiente")
 
-# Docs 7–12 = EST-PLA-0210, CIV-PLA-0231, EST-MTO-0301, PIP-ESP-0031,
-# PIP-PLA-0245, MEC-DTS-0118
-DOCS_SIN_HUELLA = {
-    "PRJ-3400-EST-PLA-0210",
-    "PRJ-3400-CIV-PLA-0231",
-    "PRJ-3400-EST-MTO-0301",
-    "PRJ-3400-PIP-ESP-0031",
-    "PRJ-3400-PIP-PLA-0245",
-    "PRJ-3400-MEC-DTS-0118",
-}
 DOC_13 = "PRJ-0000-AMB-FIL-0003"
 
-# Árbol esperado de §3.6: (doc, doc_referenciado). La arista documentada
-# apunta del documento hoja al documento que referencia.
-ARBOL_ESPERADO = {
-    ("PRJ-3400-EST-ESP-0011", "PRJ-0000-EST-CRD-0001"),
-    ("PRJ-3400-EST-MCA-0042", "PRJ-3400-EST-ESP-0011"),
-    ("PRJ-3400-EST-MCA-0042", "PRJ-0000-EST-CRD-0001"),
-    ("PRJ-3400-EST-PLA-0210", "PRJ-3400-EST-MCA-0042"),
-    ("PRJ-3400-EST-MTO-0301", "PRJ-3400-EST-PLA-0210"),
-    ("PRJ-0000-CIV-CRD-0001", "PRJ-0000-EST-CRD-0001"),
-    ("PRJ-3400-CIV-ESP-0021", "PRJ-0000-CIV-CRD-0001"),
-    ("PRJ-3400-CIV-MCA-0055", "PRJ-3400-CIV-ESP-0021"),
-    ("PRJ-3400-CIV-MCA-0055", "PRJ-3400-GEO-MCA-0061"),
-    ("PRJ-3400-CIV-MCA-0055", "PRJ-0000-CIV-CRD-0001"),
-    ("PRJ-3400-CIV-PLA-0231", "PRJ-3400-CIV-MCA-0055"),
-    ("PRJ-3400-PIP-PLA-0245", "PRJ-3400-PIP-ESP-0031"),
-}
+
+def _leer_manifiesto() -> dict:
+    with open(os.path.join(ROOT, "corpus", "manifiesto.yaml"), encoding="utf-8") as f:
+        return yaml.safe_load(f)
 
 
 def _normalizar(texto: str) -> str:
@@ -74,9 +52,10 @@ def _leer_diccionario() -> list[dict]:
 
 
 def v1(docs: dict[str, str], df: pd.DataFrame) -> bool:
-    """Docs 7–12 sin formas léxicas del dominio sísmico."""
+    """Docs declarados 'sin huella sísmica' no contienen formas léxicas del dominio sísmico."""
+    sin_huella = _leer_manifiesto()["sin_huella"]
     ok = True
-    for num in DOCS_SIN_HUELLA:
+    for num in sin_huella:
         fila = df[df["doc_number"] == num]
         if fila.empty:
             print(f"  [V1] {num}: no está en el registro")
@@ -86,7 +65,7 @@ def v1(docs: dict[str, str], df: pd.DataFrame) -> bool:
         if RE_TERMINOS_SISMICOS.search(_normalizar(docs[archivo])):
             print(f"  [V1] {num}: contiene términos sísmicos")
             ok = False
-    print(f"V1 docs 7–12 sin huella sísmica: {'OK' if ok else 'FALLA'}")
+    print(f"V1 sin huella sísmica: {'OK' if ok else 'FALLA'}")
     return ok
 
 
@@ -158,7 +137,8 @@ def v4(docs: dict[str, str], df: pd.DataFrame) -> bool:
 
 
 def v5(docs: dict[str, str], df: pd.DataFrame) -> bool:
-    """El árbol de §3.6 está completo arista por arista."""
+    """El árbol declarado en corpus/manifiesto.yaml está completo arista por arista."""
+    arbol = {tuple(a) for a in _leer_manifiesto()["arbol_esperado"]}
     re_doc = re.compile(r"PRJ-\d{4}-[A-Z]{3}-[A-Z]{3}-\d{4}")
     aristas = set()
     numeros = set(df["doc_number"])
@@ -171,8 +151,8 @@ def v5(docs: dict[str, str], df: pd.DataFrame) -> bool:
             destino = ref.group(0)
             if destino != origen and destino in numeros:
                 aristas.add((origen, destino))
-    faltan = ARBOL_ESPERADO - aristas
-    extra = aristas - ARBOL_ESPERADO
+    faltan = arbol - aristas
+    extra = aristas - arbol
     if faltan:
         print(f"  [V5] faltan: {sorted(faltan)}")
     if extra:

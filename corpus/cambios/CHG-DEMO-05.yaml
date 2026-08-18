@@ -1,0 +1,30 @@
+change_id: CHG-DEMO-05
+titulo: "Ampliación del sistema de bombeo de pulpa de flotación"
+gatillo: cambio_de_alcance
+fecha_deteccion: 2026-08-14
+declarado_por: "Experto contrato C-01"
+
+delta:
+  parametros:
+    - codigo: P-HID-001
+      nombre_local: "caudal de bombeo"
+      valor_anterior: "260 L/s"
+      valor_nuevo: "320 L/s"
+      direccion: aumenta
+      magnitud_relativa: "+23%"
+    - codigo: P-HID-002
+      nombre_local: "altura de elevación"
+      valor_anterior: "26 m"
+      valor_nuevo: "32 m"
+      direccion: aumenta
+      magnitud_relativa: "+23%"
+  normas: []
+  entidades:
+    areas: ["3400"]
+
+alcance_declarado:
+  areas: ["3400"]
+  contratos: ["C-01"]
+  confianza_alcance: completo
+
+magnitud_cualitativa: media

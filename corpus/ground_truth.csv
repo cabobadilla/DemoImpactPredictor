@@ -15,6 +15,20 @@ CHG-DEMO-01,PRJ-0000-AMB-FIL-0003,FUERA,Distractor léxico,,
 CHG-DEMO-01,PRJ-3400-PRO-ESP-0005,FUERA,Distractor léxico de CHG-02,,
 CHG-DEMO-01,PRJ-3500-EST-MCA-0080,FUERA,Distractor de área,,
 CHG-DEMO-01,PRJ-3400-GEO-MCA-0061,FUERA,Raíz de CHG-02,,
+CHG-DEMO-01,PRJ-3400-ELE-CRD-0002,DENTRO,Raíz eléctrica. Define P-ELE-001/002/003,PRJ-0000-EST-CRD-0001 → PRJ-3400-ELE-CRD-0002,Adopta las cargas del criterio estructural (cadena de gobernanza ELE)
+CHG-DEMO-01,PRJ-3400-ELE-ESP-0012,DENTRO,Mención explícita,PRJ-0000-EST-CRD-0001 → PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-ESP-0012,Herencia: especificación eléctrica que referencia el CRD eléctrico
+CHG-DEMO-01,PRJ-3400-ELE-MCA-0043,DENTRO,Parámetro en tabla,PRJ-0000-EST-CRD-0001 → PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-MCA-0043,Herencia: memoria eléctrica que referencia el CRD eléctrico
+CHG-DEMO-01,PRJ-3400-ELE-PLA-0211,DENTRO,Herencia sin huella textual,PRJ-0000-EST-CRD-0001 → PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-MCA-0043 → PRJ-3400-ELE-PLA-0211,Herencia sin huella textual: plano de bandejas que referencia la memoria eléctrica
+CHG-DEMO-01,PRJ-3500-ELE-MCA-0081,FUERA,Distractor de área,,
+CHG-DEMO-01,PRJ-3400-HID-CRD-0003,DENTRO,Raíz hidráulica. Define P-HID-001/002/003,PRJ-0000-EST-CRD-0001 → PRJ-3400-HID-CRD-0003,Adopta las cargas del criterio estructural (cadena de gobernanza HID)
+CHG-DEMO-01,PRJ-3400-HID-ESP-0013,DENTRO,Mención explícita,PRJ-0000-EST-CRD-0001 → PRJ-3400-HID-CRD-0003 → PRJ-3400-HID-ESP-0013,Herencia: especificación hidráulica que referencia el CRD hidráulico
+CHG-DEMO-01,PRJ-3400-HID-MCA-0044,DENTRO,Parámetro en tabla,PRJ-0000-EST-CRD-0001 → PRJ-3400-HID-CRD-0003 → PRJ-3400-HID-MCA-0044,Herencia: memoria hidráulica que referencia el CRD hidráulico
+CHG-DEMO-01,PRJ-3400-HID-PLA-0212,DENTRO,Herencia sin huella textual,PRJ-0000-EST-CRD-0001 → PRJ-3400-HID-CRD-0003 → PRJ-3400-HID-MCA-0044 → PRJ-3400-HID-PLA-0212,Herencia sin huella textual: plano de redes que referencia la memoria hidráulica
+CHG-DEMO-01,PRJ-3400-MEC-DTS-0119,FUERA,Cruce de contrato: bomba usa P-HID-001/002,,
+CHG-DEMO-01,PRJ-3400-EST-ESP-0008,DENTRO,Mención explícita de P-MAT-002/003,PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0008,ESP estructural del área del alcance
+CHG-DEMO-01,PRJ-3400-EST-MCA-0045,DENTRO,Nodo de convergencia ELE→EST,PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0008 → PRJ-3400-EST-MCA-0045,Herencia: memoria de fundaciones de bandejas que referencia el ESP estructural
+CHG-DEMO-01,PRJ-3400-EST-PLA-0213,DENTRO,Herencia sin huella textual,PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0008 → PRJ-3400-EST-MCA-0045 → PRJ-3400-EST-PLA-0213,Herencia sin huella textual: plano de fundaciones de bandejas
+CHG-DEMO-01,PRJ-3400-EST-MTO-0302,DENTRO,"Hoja del árbol, solo cantidades",PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0008 → PRJ-3400-EST-MCA-0045 → PRJ-3400-EST-PLA-0213 → PRJ-3400-EST-MTO-0302,"Herencia sin huella textual: hoja del árbol, solo cantidades"
 CHG-DEMO-02,PRJ-0000-EST-CRD-0001,FUERA,"Raíz. Define P-SIS-003, P-SIS-005",,
 CHG-DEMO-02,PRJ-0000-CIV-CRD-0001,DENTRO,Raíz. Usa P-SIS-003 y P-GEO-001,raíz,
 CHG-DEMO-02,PRJ-3400-EST-ESP-0011,FUERA,Mención explícita,,
@@ -31,6 +45,20 @@ CHG-DEMO-02,PRJ-0000-AMB-FIL-0003,FUERA,Distractor léxico,,
 CHG-DEMO-02,PRJ-3400-PRO-ESP-0005,FUERA,Distractor léxico de CHG-02,,
 CHG-DEMO-02,PRJ-3500-EST-MCA-0080,FUERA,Distractor de área,,
 CHG-DEMO-02,PRJ-3400-GEO-MCA-0061,DENTRO,Raíz de CHG-02,raíz,
+CHG-DEMO-02,PRJ-3400-ELE-CRD-0002,FUERA,Raíz eléctrica. Define P-ELE-001/002/003,,
+CHG-DEMO-02,PRJ-3400-ELE-ESP-0012,FUERA,Mención explícita,,
+CHG-DEMO-02,PRJ-3400-ELE-MCA-0043,FUERA,Parámetro en tabla,,
+CHG-DEMO-02,PRJ-3400-ELE-PLA-0211,FUERA,Herencia sin huella textual,,
+CHG-DEMO-02,PRJ-3500-ELE-MCA-0081,FUERA,Distractor de área,,
+CHG-DEMO-02,PRJ-3400-HID-CRD-0003,FUERA,Raíz hidráulica. Define P-HID-001/002/003,,
+CHG-DEMO-02,PRJ-3400-HID-ESP-0013,FUERA,Mención explícita,,
+CHG-DEMO-02,PRJ-3400-HID-MCA-0044,FUERA,Parámetro en tabla,,
+CHG-DEMO-02,PRJ-3400-HID-PLA-0212,FUERA,Herencia sin huella textual,,
+CHG-DEMO-02,PRJ-3400-MEC-DTS-0119,REVISAR,Cruce de contrato: bomba usa P-HID-001/002,,Cambio geotécnico obliga revisión de datasheets de equipos con anclaje
+CHG-DEMO-02,PRJ-3400-EST-ESP-0008,FUERA,Mención explícita de P-MAT-002/003,,
+CHG-DEMO-02,PRJ-3400-EST-MCA-0045,REVISAR,Nodo de convergencia ELE→EST,,Cambio de capacidad de soporte obliga revisión de estructuras soportadas
+CHG-DEMO-02,PRJ-3400-EST-PLA-0213,FUERA,Herencia sin huella textual,,
+CHG-DEMO-02,PRJ-3400-EST-MTO-0302,FUERA,"Hoja del árbol, solo cantidades",,
 CHG-DEMO-03,PRJ-0000-EST-CRD-0001,FUERA,Raíz estructural no ligada a capacidad,,Sin relación con capacidad de tratamiento
 CHG-DEMO-03,PRJ-0000-CIV-CRD-0001,FUERA,Raíz civil no ligada a capacidad,,Sin relación con capacidad de tratamiento
 CHG-DEMO-03,PRJ-3400-EST-ESP-0011,FUERA,Estructuras no afectadas por capacidad,,Sin relación con capacidad de tratamiento
@@ -47,3 +75,77 @@ CHG-DEMO-03,PRJ-0000-AMB-FIL-0003,FUERA,Distractor léxico,,Sin relación con ca
 CHG-DEMO-03,PRJ-3400-PRO-ESP-0005,DENTRO,Define P-CAP-001 (capacidad de tratamiento),,Reducción 30% de capacidad de planta
 CHG-DEMO-03,PRJ-3500-EST-MCA-0080,FUERA,Distractor de área,,Área 3500 fuera del alcance
 CHG-DEMO-03,PRJ-3400-GEO-MCA-0061,FUERA,Geotecnia no afectada por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-ELE-CRD-0002,FUERA,Eléctrica no afectada por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-ELE-ESP-0012,FUERA,Eléctrica no afectada por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-ELE-MCA-0043,FUERA,Eléctrica no afectada por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-ELE-PLA-0211,FUERA,Eléctrica no afectada por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3500-ELE-MCA-0081,FUERA,Eléctrica no afectada por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-HID-CRD-0003,FUERA,Hidráulica no afectada por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-HID-ESP-0013,FUERA,Hidráulica no afectada por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-HID-MCA-0044,FUERA,Hidráulica no afectada por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-HID-PLA-0212,FUERA,Hidráulica no afectada por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-MEC-DTS-0119,FUERA,Bomba no afectada por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-EST-ESP-0008,FUERA,Estructuras no afectadas por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-EST-MCA-0045,FUERA,Estructuras no afectadas por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-EST-PLA-0213,FUERA,Estructuras no afectadas por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-03,PRJ-3400-EST-MTO-0302,FUERA,Estructuras no afectadas por capacidad,,Sin relación con capacidad de tratamiento
+CHG-DEMO-04,PRJ-0000-EST-CRD-0001,FUERA,"Raíz. Define P-SIS-003, P-SIS-005",,
+CHG-DEMO-04,PRJ-0000-CIV-CRD-0001,FUERA,Raíz. Usa P-SIS-003 y P-GEO-001,,
+CHG-DEMO-04,PRJ-3400-EST-ESP-0011,FUERA,Mención explícita,,
+CHG-DEMO-04,PRJ-3400-CIV-ESP-0021,FUERA,Sin mención sísmica; impacto por carga,,
+CHG-DEMO-04,PRJ-3400-EST-MCA-0042,FUERA,Parámetro solo en tabla,,
+CHG-DEMO-04,PRJ-3400-CIV-MCA-0055,FUERA,Nodo de convergencia de ambos cambios,,
+CHG-DEMO-04,PRJ-3400-EST-PLA-0210,FUERA,Herencia sin huella textual,,
+CHG-DEMO-04,PRJ-3400-CIV-PLA-0231,FUERA,Herencia sin huella textual,,
+CHG-DEMO-04,PRJ-3400-EST-MTO-0301,FUERA,"Hoja del árbol, 4 saltos",,
+CHG-DEMO-04,PRJ-3400-PIP-ESP-0031,FUERA,Segunda ola + cruce de contrato,,
+CHG-DEMO-04,PRJ-3400-PIP-PLA-0245,FUERA,Herencia + cruce de contrato,,
+CHG-DEMO-04,PRJ-3400-MEC-DTS-0118,REVISAR,Impacto por entidad + cruce,regla curada RT-7-006,Cambio eléctrico obliga revisión de datasheets de motores
+CHG-DEMO-04,PRJ-0000-AMB-FIL-0003,FUERA,Distractor léxico,,
+CHG-DEMO-04,PRJ-3400-PRO-ESP-0005,FUERA,Distractor léxico de CHG-02,,
+CHG-DEMO-04,PRJ-3500-EST-MCA-0080,FUERA,Distractor de área,,
+CHG-DEMO-04,PRJ-3400-GEO-MCA-0061,FUERA,Raíz de CHG-02,,
+CHG-DEMO-04,PRJ-3400-ELE-CRD-0002,DENTRO,Raíz eléctrica. Define P-ELE-001/002/003,raíz,Define P-ELE-001 (demanda eléctrica máxima)
+CHG-DEMO-04,PRJ-3400-ELE-ESP-0012,DENTRO,Mención explícita,PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-ESP-0012,Define P-ELE-001 (demanda eléctrica máxima)
+CHG-DEMO-04,PRJ-3400-ELE-MCA-0043,DENTRO,Parámetro en tabla,PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-MCA-0043,Usa P-ELE-001 en tabla de cálculo
+CHG-DEMO-04,PRJ-3400-ELE-PLA-0211,DENTRO,Herencia sin huella textual,PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-MCA-0043 → PRJ-3400-ELE-PLA-0211,Herencia sin huella textual: plano de bandejas que referencia la memoria eléctrica
+CHG-DEMO-04,PRJ-3500-ELE-MCA-0081,FUERA,Distractor de área,,
+CHG-DEMO-04,PRJ-3400-HID-CRD-0003,FUERA,Raíz hidráulica. Define P-HID-001/002/003,,
+CHG-DEMO-04,PRJ-3400-HID-ESP-0013,FUERA,Mención explícita,,
+CHG-DEMO-04,PRJ-3400-HID-MCA-0044,FUERA,Parámetro en tabla,,
+CHG-DEMO-04,PRJ-3400-HID-PLA-0212,FUERA,Herencia sin huella textual,,
+CHG-DEMO-04,PRJ-3400-MEC-DTS-0119,REVISAR,Cruce de contrato: bomba usa P-HID-001/002,regla curada RT-7-006,Cambio eléctrico obliga revisión de datasheets de motores
+CHG-DEMO-04,PRJ-3400-EST-ESP-0008,FUERA,Mención explícita de P-MAT-002/003,,
+CHG-DEMO-04,PRJ-3400-EST-MCA-0045,DENTRO,Nodo de convergencia ELE→EST,PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-MCA-0043 → PRJ-3400-ELE-PLA-0211 → PRJ-3400-EST-MCA-0045,Propagación ELE→EST: memoria de fundaciones de bandejas soportadas
+CHG-DEMO-04,PRJ-3400-EST-PLA-0213,DENTRO,Herencia sin huella textual,PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-MCA-0043 → PRJ-3400-ELE-PLA-0211 → PRJ-3400-EST-MCA-0045 → PRJ-3400-EST-PLA-0213,Herencia sin huella textual: plano de fundaciones de bandejas
+CHG-DEMO-04,PRJ-3400-EST-MTO-0302,DENTRO,"Hoja del árbol, solo cantidades",PRJ-3400-ELE-CRD-0002 → PRJ-3400-ELE-MCA-0043 → PRJ-3400-ELE-PLA-0211 → PRJ-3400-EST-MCA-0045 → PRJ-3400-EST-PLA-0213 → PRJ-3400-EST-MTO-0302,"Herencia sin huella textual: hoja del árbol, solo cantidades"
+CHG-DEMO-05,PRJ-0000-EST-CRD-0001,FUERA,"Raíz. Define P-SIS-003, P-SIS-005",,
+CHG-DEMO-05,PRJ-0000-CIV-CRD-0001,FUERA,Raíz. Usa P-SIS-003 y P-GEO-001,,
+CHG-DEMO-05,PRJ-3400-EST-ESP-0011,FUERA,Mención explícita,,
+CHG-DEMO-05,PRJ-3400-CIV-ESP-0021,FUERA,Sin mención sísmica; impacto por carga,,
+CHG-DEMO-05,PRJ-3400-EST-MCA-0042,FUERA,Parámetro solo en tabla,,
+CHG-DEMO-05,PRJ-3400-CIV-MCA-0055,FUERA,Nodo de convergencia de ambos cambios,,
+CHG-DEMO-05,PRJ-3400-EST-PLA-0210,FUERA,Herencia sin huella textual,,
+CHG-DEMO-05,PRJ-3400-CIV-PLA-0231,FUERA,Herencia sin huella textual,,
+CHG-DEMO-05,PRJ-3400-EST-MTO-0301,FUERA,"Hoja del árbol, 4 saltos",,
+CHG-DEMO-05,PRJ-3400-PIP-ESP-0031,FUERA,Segunda ola + cruce de contrato,,
+CHG-DEMO-05,PRJ-3400-PIP-PLA-0245,FUERA,Herencia + cruce de contrato,,
+CHG-DEMO-05,PRJ-3400-MEC-DTS-0118,REVISAR,Impacto por entidad + cruce,regla curada RT-7-005,Cambio hidráulico obliga revisión de datasheets de equipos de bombeo
+CHG-DEMO-05,PRJ-0000-AMB-FIL-0003,FUERA,Distractor léxico,,
+CHG-DEMO-05,PRJ-3400-PRO-ESP-0005,FUERA,Distractor léxico de CHG-02,,
+CHG-DEMO-05,PRJ-3500-EST-MCA-0080,FUERA,Distractor de área,,
+CHG-DEMO-05,PRJ-3400-GEO-MCA-0061,FUERA,Raíz de CHG-02,,
+CHG-DEMO-05,PRJ-3400-ELE-CRD-0002,FUERA,Raíz eléctrica. Define P-ELE-001/002/003,,
+CHG-DEMO-05,PRJ-3400-ELE-ESP-0012,FUERA,Mención explícita,,
+CHG-DEMO-05,PRJ-3400-ELE-MCA-0043,FUERA,Parámetro en tabla,,
+CHG-DEMO-05,PRJ-3400-ELE-PLA-0211,FUERA,Herencia sin huella textual,,
+CHG-DEMO-05,PRJ-3500-ELE-MCA-0081,FUERA,Distractor de área,,
+CHG-DEMO-05,PRJ-3400-HID-CRD-0003,DENTRO,Raíz hidráulica. Define P-HID-001/002/003,raíz,Define P-HID-001 y P-HID-002
+CHG-DEMO-05,PRJ-3400-HID-ESP-0013,DENTRO,Mención explícita,PRJ-3400-HID-CRD-0003 → PRJ-3400-HID-ESP-0013,Define P-HID-001 (caudal de bombeo)
+CHG-DEMO-05,PRJ-3400-HID-MCA-0044,DENTRO,Parámetro en tabla,PRJ-3400-HID-CRD-0003 → PRJ-3400-HID-MCA-0044,Usa P-HID-001 en tabla de cálculo
+CHG-DEMO-05,PRJ-3400-HID-PLA-0212,DENTRO,Herencia sin huella textual,PRJ-3400-HID-CRD-0003 → PRJ-3400-HID-MCA-0044 → PRJ-3400-HID-PLA-0212,Herencia sin huella textual: plano de redes que referencia la memoria hidráulica
+CHG-DEMO-05,PRJ-3400-MEC-DTS-0119,DENTRO,Cruce de contrato: bomba usa P-HID-001/002,delta directo (usa P-HID-001 y P-HID-002),Datasheet de bomba: usa P-HID-001 y P-HID-002
+CHG-DEMO-05,PRJ-3400-EST-ESP-0008,FUERA,Mención explícita de P-MAT-002/003,,
+CHG-DEMO-05,PRJ-3400-EST-MCA-0045,FUERA,Nodo de convergencia ELE→EST,,
+CHG-DEMO-05,PRJ-3400-EST-PLA-0213,FUERA,Herencia sin huella textual,,
+CHG-DEMO-05,PRJ-3400-EST-MTO-0302,FUERA,"Hoja del árbol, solo cantidades",,

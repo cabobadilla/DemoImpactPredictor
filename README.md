@@ -34,9 +34,9 @@ mapa de progreso y puedes volver a pasos ya completados.
 
 | Paso | Nombre | Qué haces tú |
 |---|---|---|
-| **1** | Verificar la base | Ves el listado de los 16 documentos y puedes **abrir el contenido crudo** de cualquiera con un desplegable |
+| **1** | Verificar la base | Ves el listado de los 30 documentos y puedes **abrir el contenido crudo** de cualquiera con un desplegable |
 | **2** | Procesar el corpus | Generas el diccionario de parámetros → procesas (ingesta + grafo + embeddings), o cargas la **línea base precomputada** y continúas |
-| **3** | Definir el cambio | Eliges uno de los 3 cambios de prueba o **describes el tuyo** (el LLM lo redacta y valida contra el catálogo) |
+| **3** | Definir el cambio | Eliges uno de los 5 cambios de prueba o **describes el tuyo** (el LLM lo redacta y valida contra el catálogo) |
 | **4** | Análisis por capas | Un botón ejecuta **palabra clave → semántica → motor** uno a uno, con tabla de recall incremental y el racional de herencia en el grafo |
 | **5** | Aceptar y documentar | Aceptas el resultado, lo documentas y revisas los **próximos pasos** propuestos (LLM o plantilla) |
 
@@ -64,13 +64,13 @@ incremental que la demo demuestra.
 3. En **Definir el cambio** elige CHG-DEMO-01 (normativo sísmico) o describe el
    suyo en lenguaje natural; la herramienta lo redacta y lo valida contra el
    catálogo.
-4. En **Análisis por capas** el motor devuelve **12 DENTRO** (de los cuales
-   varios no mencionan el parámetro), **4 FUERA** con razón registrada, y genera
+4. En **Análisis por capas** el motor devuelve **23 DENTRO** (de los cuales
+   varios no mencionan el parámetro), **7 FUERA** con razón registrada, y genera
    **notificaciones de interfaz hacia C-02**.
 5. En **Aceptar y documentar** guarda el resultado y revisa los **próximos
-   pasos**; con **Probar otro cambio** pasa a CHG-DEMO-02 (geotécnico) o
-   CHG-DEMO-03 (capacidad) y ve un conjunto de impacto distinto **sin
-   reprocesar el corpus**.
+   pasos**; con **Probar otro cambio** pasa a CHG-DEMO-02 (geotécnico),
+   CHG-DEMO-03 (capacidad), CHG-DEMO-04 (eléctrico) o CHG-DEMO-05 (hidráulico)
+   y ve un conjunto de impacto distinto **sin reprocesar el corpus**.
 
 **Reiniciar demo** (barra lateral) vuelve al paso 1 con estado limpio: cambio,
 evaluaciones y próximos pasos eliminados.
@@ -112,7 +112,7 @@ especialistas.
 ├── diseno_demo_v3.md          # diseño del recorrido (vigente)
 ├── backup/                    # artefactos anteriores (app.py v2, diseños v1/v2, .bak)
 ├── config/                    # diccionario de parámetros, dominios, taxonomía, reglas
-├── corpus/                    # registro, ground_truth, 16 docs, cambios YAML
+├── corpus/                    # registro, ground_truth, manifiesto, 30 docs, cambios YAML
 ├── src/
 │   ├── modelos.py             # dataclasses de dominio
 │   ├── extraccion.py          # extracción determinista → ficha

@@ -15,13 +15,14 @@ La pregunta que la demo responde:
 
 ## Definición
 
-- **Corpus sintético** de 16 documentos Markdown con nomenclatura
+- **Corpus sintético** de 30 documentos Markdown con nomenclatura
   `PRJ-AAAA-DIS-TIP-NNNN_RevX.md`, repartidos en área 3400 (flotación), 3500
-  (distractor) y 0000 (transversal); dos contratos (C-01, C-02) y 7
-  especialidades (EST, CIV, GEO, PIP, MEC, PRO, AMB).
-- **Tres cambios de prueba** declarados en YAML: CHG-DEMO-01 (normativo sísmico),
-  CHG-DEMO-02 (geotécnico), CHG-DEMO-03 (capacidad). El experto declara el
-  **delta de parámetros**, no los documentos afectados.
+  (distractor) y 0000 (transversal); dos contratos (C-01, C-02) y 9
+  especialidades (EST, CIV, GEO, PIP, MEC, PRO, AMB, ELE, HID).
+- **Cinco cambios de prueba** declarados en YAML: CHG-DEMO-01 (normativo sísmico),
+  CHG-DEMO-02 (geotécnico), CHG-DEMO-03 (capacidad), CHG-DEMO-04 (eléctrico) y
+  CHG-DEMO-05 (hidráulico). El experto declara el **delta de parámetros**, no los
+  documentos afectados.
 - **Ground truth conocido** (`corpus/ground_truth.csv`) contra el que se validan
   todos los resultados.
 - **Motor determinista** de reglas genéricas + curadas sobre un grafo NetworkX.
@@ -35,7 +36,7 @@ La pregunta que la demo responde:
   1 · Verificar base (listado + desplegable para ver el contenido de cada
   documento), 2 · Procesar corpus (diccionario → ingesta → grafo; la tabla del
   diccionario **solo aparece tras generarla**; línea base precomputada como
-  respaldo discreto), 3 · Definir el cambio (3 propuestos o describirlo: el LLM
+  respaldo discreto), 3 · Definir el cambio (5 propuestos o describirlo: el LLM
   lo redacta y valida contra el catálogo), 4 · Análisis por capas (palabra clave
   → semántica → motor, **incremental y uno a uno** con racional), 5 · Aceptar ·
   documentar · próximos pasos (con LLM). **Evaluación incremental por capas de
@@ -58,8 +59,9 @@ demo-impacto/
 ├── corpus/
 │   ├── registro.csv
 │   ├── ground_truth.csv
-│   ├── docs/                    # 16 archivos .md generados
-│   └── cambios/CHG-DEMO-01.yaml, CHG-DEMO-02.yaml, CHG-DEMO-03.yaml
+│   ├── manifiesto.yaml            # fuente única: sin_huella, árbol esperado, ground truth
+│   ├── docs/                    # 30 archivos .md generados
+│   └── cambios/CHG-DEMO-01..05.yaml
 ├── src/
 │   ├── modelos.py               # dataclasses de dominio
 │   ├── extraccion.py            # extracción determinista -> ficha
@@ -109,20 +111,24 @@ La demo está **terminada y verificada**:
   último parámetro. Verificado con `PYTHONHASHSEED` 0/1/42/123/999.
 - **Suite**: `tests/test_wizard.py` (15 tests AppTest/unit, ~8s),
   `tests/test_agente.py`, `tests/test_auditor.py` (47 tests en total, sin red).
-- **Backend sin cambios** respecto al catálogo: extracción, grafo, motor, reglas,
-  comparadores, métricas, auditor.
+- **Backend data-driven**: áreas/especialidades/tipos en `config/taxonomia.yaml`,
+  dominios en `config/dominios.yaml`, parámetros en `config/diccionario_parametros.yaml`,
+  reglas curadas en `config/reglas/rt_curadas.yaml`, cambios y ground truth en
+  `corpus/manifiesto.yaml`. Sumar un frente (área + especialidad) es solo config.
 - **Artefactos anteriores archivados** en `backup/` (app.py v2, `test_app.py`,
   diseños v1/v2, y `.bak` de los documentos actualizados).
 
 ## Criterios de aceptación
 
-1. CHG-DEMO-01 identifica 12/12 documentos impactados, incluidos los que no
-   mencionan el parámetro.
-2. Los 4 documentos FUERA quedan excluidos con razón registrada.
-3. Se generan 3 notificaciones de interfaz hacia C-02.
+1. CHG-DEMO-01 identifica los 24 documentos impactados (motor 23/24 en caché; el
+   doc restante — MEC-DTS-0118 — depende de la regla curada RT-7-003 que se crea
+   en vivo), incluidos los que no mencionan el parámetro.
+2. Los 6 documentos FUERA quedan excluidos con razón registrada.
+3. Se generan notificaciones de interfaz hacia C-02 en los cambios con cruce.
 4. El análisis incremental muestra ≥50 puntos de diferencia de recall entre
-   búsqueda y motor.
-5. CHG-DEMO-02 corre sin modificar código y produce un conjunto distinto.
+   búsqueda y motor (CHG-01: keyword 17% → motor 96%).
+5. CHG-DEMO-02/03/04/05 corren sin modificar código y producen conjuntos distintos
+   (5+4, 2, 7+2 y 5+1 documentos, respectivamente).
 6. La app arranca en modo caché sin conexión a la API.
 7. `Reiniciar demo` vuelve al paso 1 con estado limpio (cambio, evaluaciones y
    próximos pasos eliminados).
@@ -133,8 +139,8 @@ La demo está **terminada y verificada**:
 - Verificar con `scripts/verificar_corpus.py` (V1–V7) después de tocar el corpus.
 - No usar LLM en el camino crítico; la demo debe correr offline. Embeddings
   **OpenAI** (fallback TF-IDF automático si no hay `OPENAI_API_KEY`/red).
-- Los docs 7, 8, 9, 10, 11 y 12 no deben contener formas léxicas del dominio
-  sísmico (ver V1) — de eso depende el mensaje M1.
+- Los docs declarados en `manifiesto.yaml > sin_huella` no deben contener formas
+  léxicas del dominio sísmico (ver V1) — de eso depende el mensaje M1.
 - `alcance_declarado` es semilla, nunca filtro.
 - El motor debe ser **determinista**: nunca iterar sets para desempates/decisiones
   (el hash seed del proceso cambia el orden); iterar siempre listas en orden de

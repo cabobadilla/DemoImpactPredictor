@@ -92,9 +92,9 @@ analizar → aceptar.
 
 | Paso | Nombre | Qué ves / qué haces | Mensaje |
 |---|---|---|---|
-| **1** | **Verificar la base** | Métricas del corpus (16 documentos, 2 contratos, 7 especialidades), listado de documentos y un **desplegable para abrir el contenido crudo** de cualquiera. Expander "¿Qué es un documento de la base?". | Contexto y promesa |
+| **1** | **Verificar la base** | Métricas del corpus (30 documentos, 2 contratos, 9 especialidades), listado de documentos y un **desplegable para abrir el contenido crudo** de cualquiera. Expander "¿Qué es un documento de la base?". | Contexto y promesa |
 | **2** | **Procesar el corpus** | El gestor jala el corpus: `1 · Generar diccionario` (el auditor escanea los `.md` y propone parámetros y sinónimos) → `2 · Procesar documentos` (ingesta → fichas → grafo → embeddings). Atajo discreto "**Cargar línea base precomputada y continuar**" (salta al paso 3) cuando `data/` ya existe. | El pipeline es real, no una foto |
-| **3** | **Definir el cambio** | 3 cambios de prueba (CHG-DEMO-01/02/03) o **describir el cambio propio**: el LLM lo redacta como delta de parámetros y lo valida contra el catálogo (`agente.traducir_cambio`); sin API cae a un parser determinista. Tarjeta del cambio elegido. | El input es solo lo que el ingeniero sabe |
+| **3** | **Definir el cambio** | 5 cambios de prueba (CHG-DEMO-01..05) o **describir el cambio propio**: el LLM lo redacta como delta de parámetros y lo valida contra el catálogo (`agente.traducir_cambio`); sin API cae a un parser determinista. Tarjeta del cambio elegido. | El input es solo lo que el ingeniero sabe |
 | **4** | **Análisis por capas** | Un botón ejecuta **palabra clave → semántica → motor** uno a uno dentro de `st.status`. Resultado tri-estado (DENTRO/REVISAR/FUERA) con regla + ruta + evidencia, racional de herencia en el grafo, notificaciones hacia C-02 y tabla de recall incremental (33% → 50% → 100%). | **M1 + M2** |
 | **5** | **Aceptar y documentar** | Resumen del resultado, botón **Aceptar** y **documentación del análisis**; **próximos pasos** (`agente.proponer_proximos_pasos`, LLM o plantilla). **Probar otro cambio** vuelve al paso 3 sin reprocesar el corpus. | **M3** |
 
@@ -136,7 +136,7 @@ que la demo demuestra.
   redacción/próximos pasos en `agente.py`, y `ui_common.py`.
 - `scripts/*`: generar_corpus, verificar_corpus (V1–V7), precomputar.
 - `config/*`: diccionario, dominios, taxonomía, reglas genéricas y curadas.
-- `corpus/*`: 16 documentos, registro, ground truth, cambios YAML.
+- `corpus/*`: 30 documentos, registro, ground truth, manifiesto, cambios YAML.
 
 ---
 
@@ -183,7 +183,7 @@ Describirlas al abrir la presentación.
 
 | Elemento | Condición en la demo |
 |---|---|
-| **Corpus** | Sintético, 16 documentos, con ground truth conocido. Permite verificar cada resultado contra la respuesta correcta |
+| **Corpus** | Sintético, 30 documentos, con ground truth conocido. Permite verificar cada resultado contra la respuesta correcta |
 | **Formato** | Markdown con la estructura técnica real de un documento de ingeniería |
 | **Fuente** | Archivos locales; el gestor construye la base procesada en el paso 2 (determinista, sin riesgo) |
 | **Reglas de dependencia** | Precargadas en el catálogo de reglas genéricas + curadas |

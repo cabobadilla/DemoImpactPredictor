@@ -21,13 +21,13 @@
     "parametros_definidos": [
       {
         "codigo": "P-SIS-003",
-        "termino_literal": "coeficiente sísmico c = 0,28",
+        "termino_literal": "coeficiente sísmico C",
         "seccion": "4",
         "contexto": "| coeficiente sismico c = 0,28 | 0,28 | adimensional |"
       },
       {
         "codigo": "P-SIS-005",
-        "termino_literal": "razón de amortiguamiento crítico ξ = 5%",
+        "termino_literal": "razón de amortiguamiento crítico",
         "seccion": "4",
         "contexto": "| razon de amortiguamiento critico ξ = 5% | 0,05 | adimensional |"
       }
@@ -59,13 +59,13 @@
     "parametros_definidos": [
       {
         "codigo": "P-GEO-001",
-        "termino_literal": "presión de contacto admisible del suelo",
+        "termino_literal": "tensión admisible de fundación",
         "seccion": "4",
-        "contexto": "| presion de contacto admisible del suelo | 350 | kpa |"
+        "contexto": "| tension admisible de fundacion | 350 | kpa |"
       },
       {
         "codigo": "P-MAT-002",
-        "termino_literal": "resistencia característica a compresión del hormigón f'c",
+        "termino_literal": "resistencia característica a compresión",
         "seccion": "4",
         "contexto": "| resistencia caracteristica a compresion del hormigon f'c | 30 | mpa |"
       }
@@ -145,9 +145,15 @@
       },
       {
         "codigo": "P-MAT-002",
-        "termino_literal": "resistencia del hormigón f'c",
+        "termino_literal": "resistencia del hormigón",
         "seccion": "4",
         "contexto": "| resistencia del hormigon f'c | 30 | mpa |"
+      },
+      {
+        "codigo": "P-MAT-003",
+        "termino_literal": "recubrimiento",
+        "seccion": "4",
+        "contexto": "| recubrimiento minimo | 75 | mm |"
       }
     ],
     "parametros_usados": [],
@@ -270,7 +276,14 @@
         "contexto": "1. hormigon f'c = 30 mpa."
       }
     ],
-    "parametros_usados": [],
+    "parametros_usados": [
+      {
+        "codigo": "P-MAT-003",
+        "termino_literal": "recubrimiento",
+        "seccion": "4",
+        "contexto": "3. recubrimiento minimo 75 mm."
+      }
+    ],
     "docs_referenciados": [
       "PRJ-3400-CIV-MCA-0055"
     ],
@@ -309,9 +322,9 @@
     "parametros_usados": [
       {
         "codigo": "P-PIP-001",
-        "termino_literal": "espaciamiento de soportes (líneas 2\")",
+        "termino_literal": "separación entre soportes",
         "seccion": "4",
-        "contexto": "| espaciamiento de soportes (lineas 2\") | 4,5 | m |"
+        "contexto": "| separacion entre soportes (lineas 4\") | 6,0 | m |"
       }
     ],
     "docs_referenciados": [],
@@ -348,23 +361,23 @@
     "parametros_definidos": [
       {
         "codigo": "P-MEC-001",
-        "termino_literal": "carga muerta transmitida a la fundación",
+        "termino_literal": "peso de la celda",
         "seccion": "4",
-        "contexto": "| carga muerta transmitida a la fundacion | 285 | t |"
+        "contexto": "| peso de la celda (vacia) | 42 | t |"
       },
       {
         "codigo": "P-MEC-002",
-        "termino_literal": "potencia instalada total",
+        "termino_literal": "potencia del agitador",
         "seccion": "4",
-        "contexto": "| potencia instalada total | 55 | kw |"
+        "contexto": "| potencia del agitador | 45 | kw |"
       }
     ],
     "parametros_usados": [
       {
         "codigo": "P-PRO-001",
-        "termino_literal": "granulometría de alimentación f80",
+        "termino_literal": "granulometría de alimentación",
         "seccion": "4",
-        "contexto": "| granulometria de alimentacion f80 | 210 | µm |"
+        "contexto": "| granulometria de alimentacion p80 | 210 | µm |"
       }
     ],
     "docs_referenciados": [],
@@ -411,15 +424,15 @@
     "parametros_definidos": [
       {
         "codigo": "P-CAP-001",
-        "termino_literal": "tonelaje de tratamiento nominal",
+        "termino_literal": "capacidad de tratamiento",
         "seccion": "4",
-        "contexto": "| tonelaje de tratamiento nominal | 85.000 | tpd |"
+        "contexto": "| capacidad de tratamiento | 85.000 | tpd |"
       }
     ],
     "parametros_usados": [
       {
         "codigo": "P-PRO-001",
-        "termino_literal": "granulometría de alimentación p80",
+        "termino_literal": "granulometría de alimentación",
         "seccion": "4",
         "contexto": "| granulometria de alimentacion p80 | 210 | µm |"
       }
@@ -491,7 +504,13 @@
       },
       {
         "codigo": "P-GEO-002",
-        "termino_literal": "ángulo de fricción interna φ'",
+        "termino_literal": "ángulo de fricción interna",
+        "seccion": "4",
+        "contexto": "| angulo de friccion interna φ' | 32 | ° |"
+      },
+      {
+        "codigo": "P-ELE-003",
+        "termino_literal": "Icc",
         "seccion": "4",
         "contexto": "| angulo de friccion interna φ' | 32 | ° |"
       }
@@ -501,6 +520,435 @@
     "tags_equipo": [
       "PRJ-3400",
       "MCA-0061"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-ELE-CRD-0002": {
+    "doc_number": "PRJ-3400-ELE-CRD-0002",
+    "normas_referenciadas": [
+      {
+        "codigo": "NCh4",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [
+      {
+        "codigo": "P-ELE-002",
+        "termino_literal": "caída de tensión admisible",
+        "seccion": "4",
+        "contexto": "| caida de tension admisible | 5 | % |"
+      },
+      {
+        "codigo": "P-ELE-003",
+        "termino_literal": "corriente de cortocircuito de diseño",
+        "seccion": "4",
+        "contexto": "| corriente de cortocircuito de diseno | 25 | ka |"
+      }
+    ],
+    "parametros_usados": [
+      {
+        "codigo": "P-ELE-001",
+        "termino_literal": "carga eléctrica conectada",
+        "seccion": "5",
+        "contexto": "la demanda maxima esperada del area se verifica contra la capacidad del tablero principal. la carga electrica conectada se reparte en bandejas y canalizaciones con la caida de tension de la tabla."
+      }
+    ],
+    "docs_referenciados": [
+      "PRJ-0000-EST-CRD-0001"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "CRD-0002",
+      "PRJ-0000",
+      "CRD-0001"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-ELE-ESP-0012": {
+    "doc_number": "PRJ-3400-ELE-ESP-0012",
+    "normas_referenciadas": [
+      {
+        "codigo": "NCh4",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [
+      {
+        "codigo": "P-ELE-001",
+        "termino_literal": "demanda eléctrica máxima",
+        "seccion": "4",
+        "contexto": "| demanda electrica maxima | 12.500 | kw |"
+      },
+      {
+        "codigo": "P-ELE-003",
+        "termino_literal": "corriente de cortocircuito de diseño",
+        "seccion": "4",
+        "contexto": "| corriente de cortocircuito de diseno | 25 | ka |"
+      }
+    ],
+    "parametros_usados": [
+      {
+        "codigo": "P-ELE-002",
+        "termino_literal": "caída de tensión admisible",
+        "seccion": "5",
+        "contexto": "los cables de fuerza se seleccionan para soportar la demanda electrica maxima de cada tablero. la caida de tension admisible se verifica en los tramos mas largos."
+      }
+    ],
+    "docs_referenciados": [
+      "PRJ-3400-ELE-CRD-0002"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "ESP-0012",
+      "CRD-0002"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-ELE-MCA-0043": {
+    "doc_number": "PRJ-3400-ELE-MCA-0043",
+    "normas_referenciadas": [],
+    "parametros_definidos": [],
+    "parametros_usados": [
+      {
+        "codigo": "P-ELE-001",
+        "termino_literal": "demanda eléctrica",
+        "seccion": "4",
+        "contexto": "| tramo | demanda electrica (kw) | caida de tension (%) | corriente de cortocircuito (ka) |"
+      },
+      {
+        "codigo": "P-ELE-002",
+        "termino_literal": "caída de tensión",
+        "seccion": "4",
+        "contexto": "| tramo | demanda electrica (kw) | caida de tension (%) | corriente de cortocircuito (ka) |"
+      },
+      {
+        "codigo": "P-ELE-003",
+        "termino_literal": "corriente de cortocircuito",
+        "seccion": "4",
+        "contexto": "| tramo | demanda electrica (kw) | caida de tension (%) | corriente de cortocircuito (ka) |"
+      }
+    ],
+    "docs_referenciados": [
+      "PRJ-3400-ELE-ESP-0012",
+      "PRJ-3400-ELE-CRD-0002"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "MCA-0043",
+      "ESP-0012",
+      "CRD-0002"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-ELE-PLA-0211": {
+    "doc_number": "PRJ-3400-ELE-PLA-0211",
+    "normas_referenciadas": [],
+    "parametros_definidos": [],
+    "parametros_usados": [],
+    "docs_referenciados": [
+      "PRJ-3400-ELE-MCA-0043"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "PLA-0211",
+      "MCA-0043",
+      "ELE-0211"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3500-ELE-MCA-0081": {
+    "doc_number": "PRJ-3500-ELE-MCA-0081",
+    "normas_referenciadas": [],
+    "parametros_definidos": [
+      {
+        "codigo": "P-ELE-001",
+        "termino_literal": "demanda eléctrica máxima",
+        "seccion": "4",
+        "contexto": "| demanda electrica maxima | 2.800 | kw |"
+      },
+      {
+        "codigo": "P-ELE-002",
+        "termino_literal": "caída de tensión",
+        "seccion": "4",
+        "contexto": "| caida de tension | 4 | % |"
+      },
+      {
+        "codigo": "P-ELE-003",
+        "termino_literal": "corriente de cortocircuito de diseño",
+        "seccion": "4",
+        "contexto": "| corriente de cortocircuito de diseno | 16 | ka |"
+      }
+    ],
+    "parametros_usados": [],
+    "docs_referenciados": [],
+    "tags_equipo": [
+      "PRJ-3500",
+      "MCA-0081"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-HID-CRD-0003": {
+    "doc_number": "PRJ-3400-HID-CRD-0003",
+    "normas_referenciadas": [
+      {
+        "codigo": "ASMEB31.3",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [
+      {
+        "codigo": "P-HID-002",
+        "termino_literal": "altura de elevación",
+        "seccion": "4",
+        "contexto": "| altura de elevacion | 32 | m |"
+      },
+      {
+        "codigo": "P-HID-003",
+        "termino_literal": "presión de diseño de la línea",
+        "seccion": "4",
+        "contexto": "| presion de diseno de la linea | 12 | bar |"
+      }
+    ],
+    "parametros_usados": [
+      {
+        "codigo": "P-HID-001",
+        "termino_literal": "caudal de la bomba",
+        "seccion": "5",
+        "contexto": "el caudal de la bomba de pulpa se dimensiona para el caudal de diseno nominal del servicio. la altura manometrica total se verifica contra la altura de carga requerida por el proceso y la presion de o"
+      }
+    ],
+    "docs_referenciados": [
+      "PRJ-0000-EST-CRD-0001"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "CRD-0003",
+      "PRJ-0000",
+      "CRD-0001"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-HID-ESP-0013": {
+    "doc_number": "PRJ-3400-HID-ESP-0013",
+    "normas_referenciadas": [
+      {
+        "codigo": "ASMEB31.3",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [
+      {
+        "codigo": "P-HID-001",
+        "termino_literal": "caudal de bombeo",
+        "seccion": "4",
+        "contexto": "| caudal de bombeo | 320 | l/s |"
+      },
+      {
+        "codigo": "P-HID-002",
+        "termino_literal": "altura de elevación",
+        "seccion": "4",
+        "contexto": "| altura de elevacion | 32 | m |"
+      },
+      {
+        "codigo": "P-HID-003",
+        "termino_literal": "presión de diseño de la línea",
+        "seccion": "4",
+        "contexto": "| presion de diseno de la linea | 12 | bar |"
+      }
+    ],
+    "parametros_usados": [],
+    "docs_referenciados": [
+      "PRJ-3400-HID-CRD-0003"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "ESP-0013",
+      "CRD-0003"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-HID-MCA-0044": {
+    "doc_number": "PRJ-3400-HID-MCA-0044",
+    "normas_referenciadas": [],
+    "parametros_definidos": [],
+    "parametros_usados": [
+      {
+        "codigo": "P-HID-001",
+        "termino_literal": "caudal de bombeo",
+        "seccion": "4",
+        "contexto": "| tramo | caudal de bombeo (l/s) | presion de diseno (bar) | velocidad (m/s) |"
+      },
+      {
+        "codigo": "P-HID-003",
+        "termino_literal": "presión de diseño de la línea",
+        "seccion": "5",
+        "contexto": "el caudal de diseno de cada tramo se obtiene del criterio hidraulico. la presion de diseno de la linea se compara contra el espesor de pared seleccionado."
+      }
+    ],
+    "docs_referenciados": [
+      "PRJ-3400-HID-ESP-0013",
+      "PRJ-3400-HID-CRD-0003"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "MCA-0044",
+      "ESP-0013",
+      "CRD-0003"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-HID-PLA-0212": {
+    "doc_number": "PRJ-3400-HID-PLA-0212",
+    "normas_referenciadas": [],
+    "parametros_definidos": [],
+    "parametros_usados": [],
+    "docs_referenciados": [
+      "PRJ-3400-HID-MCA-0044"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "PLA-0212",
+      "MCA-0044"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-MEC-DTS-0119": {
+    "doc_number": "PRJ-3400-MEC-DTS-0119",
+    "normas_referenciadas": [
+      {
+        "codigo": "ISO5199",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [
+      {
+        "codigo": "P-HID-001",
+        "termino_literal": "caudal de bombeo",
+        "seccion": "4",
+        "contexto": "| caudal de bombeo | 320 | l/s |"
+      },
+      {
+        "codigo": "P-HID-003",
+        "termino_literal": "presión de operación",
+        "seccion": "4",
+        "contexto": "| presion de operacion normal | 10 | bar |"
+      }
+    ],
+    "parametros_usados": [
+      {
+        "codigo": "P-HID-002",
+        "termino_literal": "altura de elevación",
+        "seccion": "5",
+        "contexto": "el equipo se ancla a la fundacion mediante pernos de anclaje. el fabricante suministra la curva de la bomba para la altura de elevacion indicada y el caudal de diseno del servicio."
+      }
+    ],
+    "docs_referenciados": [],
+    "tags_equipo": [
+      "P-101",
+      "PRJ-3400",
+      "DTS-0119"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-EST-ESP-0008": {
+    "doc_number": "PRJ-3400-EST-ESP-0008",
+    "normas_referenciadas": [
+      {
+        "codigo": "ACI318-19",
+        "version": "",
+        "seccion": "3"
+      }
+    ],
+    "parametros_definidos": [
+      {
+        "codigo": "P-MAT-003",
+        "termino_literal": "recubrimiento de las armaduras",
+        "seccion": "4",
+        "contexto": "| recubrimiento de las armaduras | 50 | mm |"
+      }
+    ],
+    "parametros_usados": [
+      {
+        "codigo": "P-MAT-002",
+        "termino_literal": "resistencia característica a compresión",
+        "seccion": "5",
+        "contexto": "las fundaciones de bandejas se ejecutan con la resistencia caracteristica a compresion de la tabla. el recubrimiento del hormigon cumple el minimo exigido para ambiente industrial."
+      }
+    ],
+    "docs_referenciados": [
+      "PRJ-0000-EST-CRD-0001"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "ESP-0008",
+      "PRJ-0000",
+      "CRD-0001"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-EST-MCA-0045": {
+    "doc_number": "PRJ-3400-EST-MCA-0045",
+    "normas_referenciadas": [],
+    "parametros_definidos": [],
+    "parametros_usados": [
+      {
+        "codigo": "P-MAT-003",
+        "termino_literal": "recubrimiento del hormigón",
+        "seccion": "5",
+        "contexto": "las cargas se adoptan del plano de bandejas electricas de referencia y de la especificacion de fundaciones. el hormigon y su recubrimiento del hormigon cumplen la especificacion indicada."
+      }
+    ],
+    "docs_referenciados": [
+      "PRJ-3400-EST-ESP-0008",
+      "PRJ-3400-ELE-PLA-0211"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "MCA-0045",
+      "ESP-0008",
+      "PLA-0211"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-EST-PLA-0213": {
+    "doc_number": "PRJ-3400-EST-PLA-0213",
+    "normas_referenciadas": [],
+    "parametros_definidos": [
+      {
+        "codigo": "P-MAT-002",
+        "termino_literal": "f'c",
+        "seccion": "4",
+        "contexto": "1. hormigon f'c = 30 mpa."
+      }
+    ],
+    "parametros_usados": [],
+    "docs_referenciados": [
+      "PRJ-3400-EST-MCA-0045"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "PLA-0213",
+      "MCA-0045"
+    ],
+    "confianza_extraccion": 1.0
+  },
+  "PRJ-3400-EST-MTO-0302": {
+    "doc_number": "PRJ-3400-EST-MTO-0302",
+    "normas_referenciadas": [],
+    "parametros_definidos": [],
+    "parametros_usados": [],
+    "docs_referenciados": [
+      "PRJ-3400-EST-PLA-0213"
+    ],
+    "tags_equipo": [
+      "PRJ-3400",
+      "MTO-0302",
+      "PLA-0213"
     ],
     "confianza_extraccion": 1.0
   }

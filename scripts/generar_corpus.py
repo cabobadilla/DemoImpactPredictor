@@ -1,9 +1,15 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Genera el corpus sintético de 16 documentos + registro + ground truth + cambios."""
+"""Genera el corpus sintético de 30 documentos + registro + ground truth + cambios.
+
+El ground truth y la verificación (sin_huella / arbol_esperado) se declaran en
+`corpus/manifiesto.yaml`: este script solo lo materializa en CSV y archivos.
+"""
 import csv
 import os
 import sys
+
+import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -30,11 +36,29 @@ DOCS = [
     ("PRJ-3400-PRO-ESP-0005", "Especificación de Reactivos de Flotación", "3400", "PRO", "ESP", "C-02", "A"),
     ("PRJ-3500-EST-MCA-0080", "Memoria de Cálculo Estructuras Espesadores", "3500", "EST", "MCA", "C-01", "A"),
     ("PRJ-3400-GEO-MCA-0061", "Informe Geotécnico Sector Flotación", "3400", "GEO", "MCA", "C-01", "A"),
+    # ── Frente eléctrico (ELE) ──
+    ("PRJ-3400-ELE-CRD-0002", "Criterios de Diseño Eléctrico", "3400", "ELE", "CRD", "C-01", "A"),
+    ("PRJ-3400-ELE-ESP-0012", "Especificación de Instalaciones Eléctricas", "3400", "ELE", "ESP", "C-01", "A"),
+    ("PRJ-3400-ELE-MCA-0043", "Memoria de Cálculo Bandejas Eléctricas", "3400", "ELE", "MCA", "C-01", "A"),
+    ("PRJ-3400-ELE-PLA-0211", "Plano de Bandejas Eléctricas", "3400", "ELE", "PLA", "C-01", "A"),
+    ("PRJ-3500-ELE-MCA-0081", "Memoria de Cálculo Eléctrica Espesadores", "3500", "ELE", "MCA", "C-01", "A"),
+    # ── Frente hidráulico (HID) ──
+    ("PRJ-3400-HID-CRD-0003", "Criterios de Diseño Hidráulico", "3400", "HID", "CRD", "C-01", "A"),
+    ("PRJ-3400-HID-ESP-0013", "Especificación de Agua y Bombeo", "3400", "HID", "ESP", "C-01", "A"),
+    ("PRJ-3400-HID-MCA-0044", "Memoria de Cálculo Red de Agua", "3400", "HID", "MCA", "C-01", "A"),
+    ("PRJ-3400-HID-PLA-0212", "Plano de Redes de Agua", "3400", "HID", "PLA", "C-01", "A"),
+    ("PRJ-3400-MEC-DTS-0119", "Datasheet Bomba de Pulpa P-101", "3400", "MEC", "DTS", "C-02", "A"),
+    # ── Estructuras asociadas a los nuevos frentes (EST) ──
+    ("PRJ-3400-EST-ESP-0008", "Especificación de Fundaciones de Bandejas Eléctricas", "3400", "EST", "ESP", "C-01", "A"),
+    ("PRJ-3400-EST-MCA-0045", "Memoria de Cálculo Fundaciones de Bandejas", "3400", "EST", "MCA", "C-01", "A"),
+    ("PRJ-3400-EST-PLA-0213", "Plano de Fundaciones de Bandejas Eléctricas", "3400", "EST", "PLA", "C-01", "A"),
+    ("PRJ-3400-EST-MTO-0302", "Cubicación de Hormigón de Fundaciones", "3400", "EST", "MTO", "C-01", "A"),
 ]
 
 AREAS = {"3400": "3400 — Flotación", "3500": "3500 — Espesadores", "0000": "0000 — Transversal"}
 ESP = {"EST": "EST — Estructuras", "CIV": "CIV — Civil", "GEO": "GEO — Geotecnia",
-       "PIP": "PIP — Piping", "MEC": "MEC — Mecánica", "PRO": "PRO — Procesos", "AMB": "AMB — Ambiental"}
+       "PIP": "PIP — Piping", "MEC": "MEC — Mecánica", "PRO": "PRO — Procesos", "AMB": "AMB — Ambiental",
+       "ELE": "ELE — Eléctrica", "HID": "HID — Hidráulica"}
 TIPO = {"CRD": "Criterio de Diseño", "ESP": "Especificación", "MCA": "Memoria de Cálculo",
         "PLA": "Plano", "MTO": "Cubicación", "DTS": "Datasheet", "FIL": "Filosofía"}
 
@@ -568,6 +592,407 @@ def build_all():
         ],
     )
 
+    # ── 17. ELE-CRD-0002 ── Raíz eléctrica. Define P-ELE-001/002/003 ──
+    docs["PRJ-3400-ELE-CRD-0002"] = plantilla(
+        "PRJ-3400-ELE-CRD-0002", "Criterios de Diseño Eléctrico", "3400", "ELE", "CRD", "C-01", "A", "2026-01-12",
+        [
+            S2(
+                "Este criterio define las bases de diseño eléctrico del área de flotación: demanda de "
+                "potencia, caídas de tensión admisibles y condiciones de cortocircuito para bandejas, "
+                "canalizaciones y tableros. Adopta las cargas estructurales del criterio de referencia "
+                "del contrato C-01."
+            ),
+            S3([
+                "PRJ-0000-EST-CRD-0001 — Criterios de Diseño Estructural",
+                "IEC 60947-1 — Low-voltage switchgear and controlgear",
+                "NCh4/2003 — Instalaciones de consumo en baja tensión",
+            ]),
+            S4(
+                "Los parámetros de diseño eléctrico adoptados para el área son:\n\n"
+                "| Parámetro | Valor | Unidad |",
+                "|---|---|---|",
+                "| Demanda eléctrica máxima | 12.500 | kW |",
+                "| Caída de tensión admisible | 5 | % |",
+                "| Corriente de cortocircuito de diseño | 25 | kA |",
+                ""
+            ),
+            S5(
+                "La demanda máxima esperada del área se verifica contra la capacidad del tablero "
+                "principal. La carga eléctrica conectada se reparte en bandejas y canalizaciones "
+                "con la caída de tensión de la tabla."
+            ),
+            S6("Tabla de cargas por tablero y reservas de potencia."),
+        ],
+    )
+
+    # ── 18. ELE-ESP-0012 ── Mención explícita ──
+    docs["PRJ-3400-ELE-ESP-0012"] = plantilla(
+        "PRJ-3400-ELE-ESP-0012", "Especificación de Instalaciones Eléctricas", "3400", "ELE", "ESP", "C-01", "A", "2026-01-14",
+        [
+            S2(
+                "Esta especificación fija los requisitos de materiales y montaje de las instalaciones "
+                "eléctricas del área de flotación: bandejas, cableado de fuerza y control, tableros y "
+                "sistemas de puesta a tierra."
+            ),
+            S3([
+                "PRJ-3400-ELE-CRD-0002 — Criterios de Diseño Eléctrico",
+                "IEC 60947-1 — Low-voltage switchgear and controlgear",
+                "NCh4/2003 — Instalaciones de consumo en baja tensión",
+            ]),
+            S4(
+                "Las instalaciones se dimensionan con los siguientes parámetros:\n\n"
+                "| Parámetro | Valor | Unidad |",
+                "|---|---|---|",
+                "| Demanda eléctrica máxima | 12.500 | kW |",
+                "| Caída de tensión | 5 | % |",
+                "| Corriente de cortocircuito de diseño | 25 | kA |",
+                ""
+            ),
+            S5(
+                "Los cables de fuerza se seleccionan para soportar la demanda eléctrica máxima de cada "
+                "tablero. La caída de tensión admisible se verifica en los tramos más largos."
+            ),
+            S6("Listado de bandejas, cables y tableros por zona."),
+        ],
+    )
+
+    # ── 19. ELE-MCA-0043 ── Parámetro en tabla ──
+    docs["PRJ-3400-ELE-MCA-0043"] = plantilla(
+        "PRJ-3400-ELE-MCA-0043", "Memoria de Cálculo Bandejas Eléctricas", "3400", "ELE", "MCA", "C-01", "A", "2026-01-16",
+        [
+            S2(
+                "Memoria de cálculo de las bandejas portacables del área de flotación: verificación de "
+                "la capacidad de llenado, las cargas mecánicas y la demanda de los circuitos que soporta."
+            ),
+            S3([
+                "PRJ-3400-ELE-ESP-0012 — Especificación de Instalaciones Eléctricas",
+                "PRJ-3400-ELE-CRD-0002 — Criterios de Diseño Eléctrico",
+            ]),
+            S4(
+                "El cálculo de cada tramo de bandeja se resume en:\n\n"
+                "| Tramo | Demanda eléctrica (kW) | Caída de tensión (%) | Corriente de cortocircuito (kA) |",
+                "|---|---|---|---|",
+                "| B-1 | 4.800 | 2,1 | 25 |",
+                "| B-2 | 3.900 | 1,8 | 25 |",
+                "| B-3 | 2.600 | 1,4 | 25 |",
+                ""
+            ),
+            S5(
+                "La demanda eléctrica de cada tramo se obtiene de los tableros asociados. La caída de "
+                "voltaje de cada tramo se compara contra el límite admisible del criterio eléctrico."
+            ),
+            S6("Factores de ocupación y cargas mecánicas verificadas."),
+        ],
+    )
+
+    # ── 20. ELE-PLA-0211 ── ★ Herencia sin huella textual ──
+    docs["PRJ-3400-ELE-PLA-0211"] = plantilla(
+        "PRJ-3400-ELE-PLA-0211", "Plano de Bandejas Eléctricas", "3400", "ELE", "PLA", "C-01", "A", "2026-01-18",
+        [
+            S2(
+                "Plano de planta y elevaciones del sistema de bandejas portacables del área de flotación, "
+                "con tramos, soportes y recorridos de los circuitos de fuerza y control."
+            ),
+            S3([
+                "PRJ-3400-ELE-MCA-0043 — Memoria de Cálculo Bandejas Eléctricas",
+            ]),
+            S4(
+                "Notas generales del plano:\n\n"
+                "1. Los tramos B-1 a B-3 siguen los recorridos de la memoria de cálculo indicada.\n"
+                "2. Los soportes se fijan a las estructuras del área.\n"
+                "3. Separación mínima entre bandejas de fuerza y control: 300 mm.\n"
+                "4. Ver láminas ELE-0211-A y ELE-0211-B.\n\n"
+                "Las dimensiones y niveles corresponden a la memoria de cálculo de referencia."
+            ),
+            S5("Recorridos de bandejas con sus soportes tipo E-1 y E-2."),
+            S6("Listado de tramos, longitudes y soportes."),
+        ],
+    )
+
+    # ── 21. ELE-MCA-0081 ── Distractor de área (3500) ──
+    docs["PRJ-3500-ELE-MCA-0081"] = plantilla(
+        "PRJ-3500-ELE-MCA-0081", "Memoria de Cálculo Eléctrica Espesadores", "3500", "ELE", "MCA", "C-01", "A", "2026-01-20",
+        [
+            S2(
+                "Memoria de cálculo de la alimentación eléctrica de los espesadores del área 3500: "
+                "demanda de los motores de accionamiento y verificación de los tableros locales."
+            ),
+            S3([
+                "IEC 60947-1 — Low-voltage switchgear and controlgear",
+            ]),
+            S4(
+                "| Parámetro | Valor | Unidad |",
+                "|---|---|---|",
+                "| Demanda eléctrica máxima | 2.800 | kW |",
+                "| Caída de tensión | 4 | % |",
+                "| Corriente de cortocircuito de diseño | 16 | kA |",
+                ""
+            ),
+            S5(
+                "La demanda eléctrica máxima de los espesadores se alimenta desde el tablero general "
+                "del área 3500, independiente del sistema de flotación."
+            ),
+            S6("Cargas por espesador y reservas del tablero local."),
+        ],
+    )
+
+    # ── 22. HID-CRD-0003 ── Raíz hidráulica. Define P-HID-001/002/003 ──
+    docs["PRJ-3400-HID-CRD-0003"] = plantilla(
+        "PRJ-3400-HID-CRD-0003", "Criterios de Diseño Hidráulico", "3400", "HID", "CRD", "C-01", "A", "2026-01-22",
+        [
+            S2(
+                "Este criterio define las bases de diseño de los sistemas de agua y bombeo del área de "
+                "flotación: caudales de servicio, alturas de elevación y presiones de diseño de las "
+                "líneas. Adopta las cargas estructurales del criterio de referencia del contrato C-01."
+            ),
+            S3([
+                "PRJ-0000-EST-CRD-0001 — Criterios de Diseño Estructural",
+                "ANSI/HI 9.6 — Rotodynamic pumps for pump intake design",
+                "ASME B31.3 — Process Piping",
+            ]),
+            S4(
+                "Los parámetros de diseño hidráulico adoptados son:\n\n"
+                "| Parámetro | Valor | Unidad |",
+                "|---|---|---|",
+                "| Caudal de bombeo | 320 | L/s |",
+                "| Altura de elevación | 32 | m |",
+                "| Presión de diseño de la línea | 12 | bar |",
+                ""
+            ),
+            S5(
+                "El caudal de la bomba de pulpa se dimensiona para el caudal de diseño nominal del "
+                "servicio. La altura manométrica total se verifica contra la altura de carga requerida "
+                "por el proceso y la presión de operación de las líneas."
+            ),
+            S6("Matriz de caudales y presiones por servicio."),
+        ],
+    )
+
+    # ── 23. HID-ESP-0013 ── Mención explícita ──
+    docs["PRJ-3400-HID-ESP-0013"] = plantilla(
+        "PRJ-3400-HID-ESP-0013", "Especificación de Agua y Bombeo", "3400", "HID", "ESP", "C-01", "A", "2026-01-24",
+        [
+            S2(
+                "Esta especificación establece los requisitos de los equipos de bombeo y de las líneas "
+                "de agua y pulpa del área de flotación: materiales, caudales y presiones de servicio."
+            ),
+            S3([
+                "PRJ-3400-HID-CRD-0003 — Criterios de Diseño Hidráulico",
+                "ASME B31.3 — Process Piping",
+            ]),
+            S4(
+                "| Parámetro | Valor | Unidad |",
+                "|---|---|---|",
+                "| Caudal de bombeo | 320 | L/s |",
+                "| Altura de elevación | 32 | m |",
+                "| Presión de diseño de la línea | 12 | bar |",
+                ""
+            ),
+            S5(
+                "Las bombas se seleccionan para entregar el caudal de bombeo a la altura de elevación "
+                "indicada, con la presión de operación máxima de la línea."
+            ),
+            S6("Listado de bombas y líneas por servicio."),
+        ],
+    )
+
+    # ── 24. HID-MCA-0044 ── Parámetro en tabla ──
+    docs["PRJ-3400-HID-MCA-0044"] = plantilla(
+        "PRJ-3400-HID-MCA-0044", "Memoria de Cálculo Red de Agua", "3400", "HID", "MCA", "C-01", "A", "2026-01-26",
+        [
+            S2(
+                "Memoria de cálculo de la red de agua de servicio y de la línea de pulpa del área de "
+                "flotación: verificación hidráulica de tramos, bombas y presiones."
+            ),
+            S3([
+                "PRJ-3400-HID-ESP-0013 — Especificación de Agua y Bombeo",
+                "PRJ-3400-HID-CRD-0003 — Criterios de Diseño Hidráulico",
+            ]),
+            S4(
+                "El balance hidráulico se resume en:\n\n"
+                "| Tramo | Caudal de bombeo (L/s) | Presión de diseño (bar) | Velocidad (m/s) |",
+                "|---|---|---|---|",
+                "| AG-01 | 320 | 12 | 2,3 |",
+                "| AG-02 | 280 | 11 | 2,0 |",
+                "| PU-01 | 320 | 12 | 2,5 |",
+                ""
+            ),
+            S5(
+                "El caudal de diseño de cada tramo se obtiene del criterio hidráulico. La presión de "
+                "diseño de la línea se compara contra el espesor de pared seleccionado."
+            ),
+            S6("Pérdidas de carga y golpe de ariete verificados."),
+        ],
+    )
+
+    # ── 25. HID-PLA-0212 ── ★ Herencia sin huella textual ──
+    docs["PRJ-3400-HID-PLA-0212"] = plantilla(
+        "PRJ-3400-HID-PLA-0212", "Plano de Redes de Agua", "3400", "HID", "PLA", "C-01", "A", "2026-01-28",
+        [
+            S2(
+                "Plano de planta de la red de agua de servicio y de la línea de pulpa del área de "
+                "flotación, con tramos, válvulas y accesorios."
+            ),
+            S3([
+                "PRJ-3400-HID-MCA-0044 — Memoria de Cálculo Red de Agua",
+            ]),
+            S4(
+                "Notas generales del plano:\n\n"
+                "1. Los tramos AG-01, AG-02 y PU-01 siguen el balance de la memoria de cálculo indicada.\n"
+                "2. Las válvulas de aislamiento se ubican en los puntos de servicio.\n"
+                "3. Material: acero al carbono ASTM A106 Gr.B.\n"
+                "4. La línea de pulpa descarga en el colector de las celdas de flotación.\n\n"
+                "Las dimensiones y niveles corresponden a la memoria de cálculo de referencia."
+            ),
+            S5("Isométricos de los tramos principales con accesorios."),
+            S6("Tabla de materiales y cantidades por tramo."),
+        ],
+    )
+
+    # ── 26. MEC-DTS-0119 ── ★ Cruce de contrato: bomba usa P-HID-001/002 ──
+    docs["PRJ-3400-MEC-DTS-0119"] = plantilla(
+        "PRJ-3400-MEC-DTS-0119", "Datasheet Bomba de Pulpa P-101", "3400", "MEC", "DTS", "C-02", "A", "2026-02-02",
+        [
+            S2(
+                "Datasheet de la bomba de pulpa P-101 (bomba centrífuga para descarga de las celdas de "
+                "flotación). Equipo con anclaje a la fundación del sector, provisto por el contrato C-02."
+            ),
+            S3([
+                "ISO 5199 — Technical specifications for centrifugal pumps — Class II",
+            ]),
+            S4(
+                "| Parámetro | Valor | Unidad |",
+                "|---|---|---|",
+                "| Caudal de bombeo | 320 | L/s |",
+                "| Altura manométrica | 32 | m |",
+                "| Altura de carga de succión | 3,0 | m |",
+                "| Presión de diseño | 12 | bar |",
+                "| Presión de operación normal | 10 | bar |",
+                "| Peso del equipo en operación | 6,5 | t |",
+                ""
+            ),
+            S5(
+                "El equipo se ancla a la fundación mediante pernos de anclaje. El fabricante suministra "
+                "la curva de la bomba para la altura de elevación indicada y el caudal de diseño del "
+                "servicio."
+            ),
+            S6("Curvas de operación y condiciones de diseño del equipo."),
+        ],
+    )
+
+    # ── 27. EST-ESP-0008 ── Mención explícita de P-MAT-002/003 ──
+    docs["PRJ-3400-EST-ESP-0008"] = plantilla(
+        "PRJ-3400-EST-ESP-0008", "Especificación de Fundaciones de Bandejas Eléctricas", "3400", "EST", "ESP", "C-01", "A", "2026-02-04",
+        [
+            S2(
+                "Esta especificación fija los requisitos de hormigón, armaduras y recubrimientos de las "
+                "fundaciones de las bandejas eléctricas del área de flotación, soportadas sobre las "
+                "estructuras de la nave."
+            ),
+            S3([
+                "PRJ-0000-EST-CRD-0001 — Criterios de Diseño Estructural",
+                "ACI 318-19 — Building Code Requirements for Structural Concrete",
+            ]),
+            S4(
+                "| Parámetro | Valor | Unidad |",
+                "|---|---|---|",
+                "| Resistencia del hormigón f'c | 30 | MPa |",
+                "| Recubrimiento del hormigón | 75 | mm |",
+                "| Recubrimiento de las armaduras | 50 | mm |",
+                "| Recubrimiento nominal en ambiente industrial | 75 | mm |",
+                ""
+            ),
+            S5(
+                "Las fundaciones de bandejas se ejecutan con la resistencia característica a compresión "
+                "de la tabla. El recubrimiento del hormigón cumple el mínimo exigido para ambiente "
+                "industrial."
+            ),
+            S6("Tabla de volúmenes de hormigón por tipo de fundación."),
+        ],
+    )
+
+    # ── 28. EST-MCA-0045 ── Nodo de convergencia ELE→EST ──
+    docs["PRJ-3400-EST-MCA-0045"] = plantilla(
+        "PRJ-3400-EST-MCA-0045", "Memoria de Cálculo Fundaciones de Bandejas", "3400", "EST", "MCA", "C-01", "A", "2026-02-06",
+        [
+            S2(
+                "Memoria de cálculo de las fundaciones de los soportes de las bandejas eléctricas del "
+                "área de flotación. Se verifican las presiones de contacto bajo las cargas de las "
+                "bandejas y su contenido."
+            ),
+            S3([
+                "PRJ-3400-EST-ESP-0008 — Especificación de Fundaciones de Bandejas Eléctricas",
+                "PRJ-3400-ELE-PLA-0211 — Plano de Bandejas Eléctricas",
+            ]),
+            S4(
+                "| Fundación | Carga axial (kN) | Presión actuante (kPa) | Verificación |",
+                "|---|---|---|---|",
+                "| F-E1 | 180 | 92 | OK |",
+                "| F-E2 | 205 | 98 | OK |",
+                "| F-E3 | 150 | 86 | OK |",
+                ""
+            ),
+            S5(
+                "Las cargas se adoptan del plano de bandejas eléctricas de referencia y de la "
+                "especificación de fundaciones. El hormigón y su recubrimiento del hormigón cumplen la "
+                "especificación indicada."
+            ),
+            S6("Tabla de dimensiones de fundaciones y volumen de hormigón."),
+        ],
+    )
+
+    # ── 29. EST-PLA-0213 ── ★ Herencia sin huella textual ──
+    docs["PRJ-3400-EST-PLA-0213"] = plantilla(
+        "PRJ-3400-EST-PLA-0213", "Plano de Fundaciones de Bandejas Eléctricas", "3400", "EST", "PLA", "C-01", "A", "2026-02-08",
+        [
+            S2(
+                "Plano de planta de las fundaciones de los soportes de bandejas eléctricas, con ejes, "
+                "niveles y detalles de armadura."
+            ),
+            S3([
+                "PRJ-3400-EST-MCA-0045 — Memoria de Cálculo Fundaciones de Bandejas",
+            ]),
+            S4(
+                "Notas generales del plano:\n\n"
+                "1. Hormigón f'c = 30 MPa.\n"
+                "2. Acero de refuerzo G60.\n"
+                "3. Los ejes coinciden con el recorrido de las bandejas del área.\n"
+                "4. Ver detalles DE-1 y DE-2.\n\n"
+                "Las dimensiones de cada fundación corresponden a la memoria de cálculo indicada."
+            ),
+            S5("Detalles de armadura de las fundaciones F-E1 a F-E3."),
+            S6("Cuadro de cantidades de hormigón y acero por fundación."),
+        ],
+    )
+
+    # ── 30. EST-MTO-0302 ── ★ Hoja del árbol, solo cantidades ──
+    docs["PRJ-3400-EST-MTO-0302"] = plantilla(
+        "PRJ-3400-EST-MTO-0302", "Cubicación de Hormigón de Fundaciones", "3400", "EST", "MTO", "C-01", "A", "2026-02-10",
+        [
+            S2(
+                "Cubicación de hormigón y acero de las fundaciones de bandejas eléctricas del área de "
+                "flotación. Contiene únicamente cantidades por partida."
+            ),
+            S3([
+                "PRJ-3400-EST-PLA-0213 — Plano de Fundaciones de Bandejas Eléctricas",
+            ]),
+            S4(
+                "La cubicación se elabora a partir del plano de fundaciones de referencia."
+            ),
+            S5(
+                "Se listan los volúmenes de hormigón y las masas de acero por fundación."
+            ),
+            S6(
+                "| Partida | Fundación | Volumen (m³) | Acero (t) |",
+                "|---|---|---|---|",
+                "| 1 | F-E1 | 12,0 | 1,1 |",
+                "| 2 | F-E2 | 14,5 | 1,3 |",
+                "| 3 | F-E3 | 10,0 | 0,9 |",
+                ""
+            ),
+        ],
+    )
+
     # ── Escribir archivos ──
     for num, titulo, area, esp, tipo, contrato, rev in DOCS:
         with open(os.path.join(DOCS_DIR, num + "_Rev" + rev + ".md"), "w", encoding="utf-8") as f:
@@ -582,143 +1007,23 @@ def build_all():
             w.writerow([i, num, titulo, area, esp, tipo, rev, contrato,
                         "Experto " + contrato, "2026-01-10", "APROBADO", num + "_Rev" + rev + ".md"])
 
-    # ── ground_truth.csv ──
-    rutas = {
-        "CHG-DEMO-01": {
-            "PRJ-0000-EST-CRD-0001": "raíz",
-            "PRJ-0000-CIV-CRD-0001": "raíz",
-            "PRJ-3400-EST-ESP-0011": "PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0011",
-            "PRJ-3400-CIV-ESP-0021": "PRJ-0000-CIV-CRD-0001 → PRJ-3400-CIV-ESP-0021",
-            "PRJ-3400-EST-MCA-0042": "PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0011 → PRJ-3400-EST-MCA-0042",
-            "PRJ-3400-CIV-MCA-0055": "PRJ-0000-CIV-CRD-0001 → PRJ-3400-CIV-ESP-0021 → PRJ-3400-CIV-MCA-0055",
-            "PRJ-3400-EST-PLA-0210": "PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0011 → PRJ-3400-EST-MCA-0042 → PRJ-3400-EST-PLA-0210",
-            "PRJ-3400-CIV-PLA-0231": "PRJ-0000-CIV-CRD-0001 → PRJ-3400-CIV-ESP-0021 → PRJ-3400-CIV-MCA-0055 → PRJ-3400-CIV-PLA-0231",
-            "PRJ-3400-EST-MTO-0301": "PRJ-0000-EST-CRD-0001 → PRJ-3400-EST-ESP-0011 → PRJ-3400-EST-MCA-0042 → PRJ-3400-EST-PLA-0210 → PRJ-3400-EST-MTO-0301",
-            "PRJ-3400-PIP-ESP-0031": "regla curada RT-7-001",
-            "PRJ-3400-PIP-PLA-0245": "PRJ-3400-PIP-ESP-0031 → PRJ-3400-PIP-PLA-0245",
-            "PRJ-3400-MEC-DTS-0118": "regla curada RT-7-003 (creada en vivo)",
-        },
-        "CHG-DEMO-02": {
-            "PRJ-0000-CIV-CRD-0001": "raíz",
-            "PRJ-3400-CIV-ESP-0021": "PRJ-0000-CIV-CRD-0001 → PRJ-3400-CIV-ESP-0021",
-            "PRJ-3400-CIV-MCA-0055": "PRJ-3400-GEO-MCA-0061 → PRJ-3400-CIV-MCA-0055",
-            "PRJ-3400-CIV-PLA-0231": "PRJ-3400-GEO-MCA-0061 → PRJ-3400-CIV-MCA-0055 → PRJ-3400-CIV-PLA-0231",
-            "PRJ-3400-GEO-MCA-0061": "raíz",
-        },
-        "CHG-DEMO-03": {},
-    }
-    razones = {
-        "CHG-DEMO-01": {
-            "PRJ-3400-EST-PLA-0210": "Herencia sin huella textual: no menciona el parámetro; referencia la memoria de cálculo",
-            "PRJ-3400-CIV-PLA-0231": "Herencia sin huella textual: no menciona el parámetro; referencia la memoria de cálculo",
-            "PRJ-3400-EST-MTO-0301": "Hoja del árbol: alcanzado a 4 saltos, solo cantidades",
-            "PRJ-3400-PIP-ESP-0031": "Segunda ola inter-disciplina: sin referencia ni mención; regla curada",
-            "PRJ-3400-PIP-PLA-0245": "Herencia + cruce de contrato: propaga desde soportería de piping",
-            "PRJ-3400-MEC-DTS-0118": "Impacto por entidad: datasheet de equipo anclado (regla creada en vivo)",
-            "PRJ-3400-EST-MCA-0042": "Parámetro sísmico solo en tabla de combinaciones de carga",
-        },
-        "CHG-DEMO-02": {
-            "PRJ-3400-EST-MCA-0042": "Cambio de capacidad de soporte obliga revisión de estructuras soportadas",
-            "PRJ-3400-MEC-DTS-0118": "Cambio geotécnico obliga revisión de datasheets de equipos con anclaje",
-            "PRJ-3400-CIV-MCA-0055": "Nodo de convergencia: usa q_adm del informe geotécnico",
-        },
-        "CHG-DEMO-03": {
-            "PRJ-0000-EST-CRD-0001": "Sin relación con capacidad de tratamiento",
-            "PRJ-0000-CIV-CRD-0001": "Sin relación con capacidad de tratamiento",
-            "PRJ-3400-EST-ESP-0011": "Sin relación con capacidad de tratamiento",
-            "PRJ-3400-CIV-ESP-0021": "Sin relación con capacidad de tratamiento",
-            "PRJ-3400-EST-MCA-0042": "Sin relación con capacidad de tratamiento",
-            "PRJ-3400-CIV-MCA-0055": "Sin relación con capacidad de tratamiento",
-            "PRJ-3400-EST-PLA-0210": "Sin relación con capacidad de tratamiento",
-            "PRJ-3400-CIV-PLA-0231": "Sin relación con capacidad de tratamiento",
-            "PRJ-3400-EST-MTO-0301": "Sin relación con capacidad de tratamiento",
-            "PRJ-3400-PIP-ESP-0031": "Sin relación con capacidad de tratamiento",
-            "PRJ-3400-PIP-PLA-0245": "Sin relación con capacidad de tratamiento",
-            "PRJ-3400-MEC-DTS-0118": "Reducción de potencia por menor capacidad",
-            "PRJ-0000-AMB-FIL-0003": "Sin relación con capacidad de tratamiento",
-            "PRJ-3400-PRO-ESP-0005": "Reducción 30% de capacidad de planta",
-            "PRJ-3500-EST-MCA-0080": "Área 3500 fuera del alcance",
-            "PRJ-3400-GEO-MCA-0061": "Sin relación con capacidad de tratamiento",
-        },
-    }
-    estados = {
-        "CHG-DEMO-01": {
-            "PRJ-0000-EST-CRD-0001": "DENTRO", "PRJ-0000-CIV-CRD-0001": "DENTRO",
-            "PRJ-3400-EST-ESP-0011": "DENTRO", "PRJ-3400-CIV-ESP-0021": "DENTRO",
-            "PRJ-3400-EST-MCA-0042": "DENTRO", "PRJ-3400-CIV-MCA-0055": "DENTRO",
-            "PRJ-3400-EST-PLA-0210": "DENTRO", "PRJ-3400-CIV-PLA-0231": "DENTRO",
-            "PRJ-3400-EST-MTO-0301": "DENTRO", "PRJ-3400-PIP-ESP-0031": "DENTRO",
-            "PRJ-3400-PIP-PLA-0245": "DENTRO", "PRJ-3400-MEC-DTS-0118": "DENTRO",
-            "PRJ-0000-AMB-FIL-0003": "FUERA", "PRJ-3400-PRO-ESP-0005": "FUERA",
-            "PRJ-3500-EST-MCA-0080": "FUERA", "PRJ-3400-GEO-MCA-0061": "FUERA",
-        },
-        "CHG-DEMO-02": {
-            "PRJ-0000-EST-CRD-0001": "FUERA", "PRJ-0000-CIV-CRD-0001": "DENTRO",
-            "PRJ-3400-EST-ESP-0011": "FUERA", "PRJ-3400-CIV-ESP-0021": "DENTRO",
-            "PRJ-3400-EST-MCA-0042": "REVISAR", "PRJ-3400-CIV-MCA-0055": "DENTRO",
-            "PRJ-3400-EST-PLA-0210": "FUERA", "PRJ-3400-CIV-PLA-0231": "DENTRO",
-            "PRJ-3400-EST-MTO-0301": "FUERA", "PRJ-3400-PIP-ESP-0031": "FUERA",
-            "PRJ-3400-PIP-PLA-0245": "FUERA", "PRJ-3400-MEC-DTS-0118": "REVISAR",
-            "PRJ-0000-AMB-FIL-0003": "FUERA", "PRJ-3400-PRO-ESP-0005": "FUERA",
-            "PRJ-3500-EST-MCA-0080": "FUERA", "PRJ-3400-GEO-MCA-0061": "DENTRO",
-        },
-        "CHG-DEMO-03": {
-            "PRJ-0000-EST-CRD-0001": "FUERA", "PRJ-0000-CIV-CRD-0001": "FUERA",
-            "PRJ-3400-EST-ESP-0011": "FUERA", "PRJ-3400-CIV-ESP-0021": "FUERA",
-            "PRJ-3400-EST-MCA-0042": "FUERA", "PRJ-3400-CIV-MCA-0055": "FUERA",
-            "PRJ-3400-EST-PLA-0210": "FUERA", "PRJ-3400-CIV-PLA-0231": "FUERA",
-            "PRJ-3400-EST-MTO-0301": "FUERA", "PRJ-3400-PIP-ESP-0031": "FUERA",
-            "PRJ-3400-PIP-PLA-0245": "FUERA", "PRJ-3400-MEC-DTS-0118": "DENTRO",
-            "PRJ-0000-AMB-FIL-0003": "FUERA", "PRJ-3400-PRO-ESP-0005": "DENTRO",
-            "PRJ-3500-EST-MCA-0080": "FUERA", "PRJ-3400-GEO-MCA-0061": "FUERA",
-        },
-    }
-    roles = {
-        "PRJ-0000-EST-CRD-0001": "Raíz. Define P-SIS-003, P-SIS-005",
-        "PRJ-0000-CIV-CRD-0001": "Raíz. Usa P-SIS-003 y P-GEO-001",
-        "PRJ-3400-EST-ESP-0011": "Mención explícita",
-        "PRJ-3400-CIV-ESP-0021": "Sin mención sísmica; impacto por carga",
-        "PRJ-3400-EST-MCA-0042": "Parámetro solo en tabla",
-        "PRJ-3400-CIV-MCA-0055": "Nodo de convergencia de ambos cambios",
-        "PRJ-3400-EST-PLA-0210": "Herencia sin huella textual",
-        "PRJ-3400-CIV-PLA-0231": "Herencia sin huella textual",
-        "PRJ-3400-EST-MTO-0301": "Hoja del árbol, 4 saltos",
-        "PRJ-3400-PIP-ESP-0031": "Segunda ola + cruce de contrato",
-        "PRJ-3400-PIP-PLA-0245": "Herencia + cruce de contrato",
-        "PRJ-3400-MEC-DTS-0118": "Impacto por entidad + cruce",
-        "PRJ-0000-AMB-FIL-0003": "Distractor léxico",
-        "PRJ-3400-PRO-ESP-0005": "Distractor léxico de CHG-02",
-        "PRJ-3500-EST-MCA-0080": "Distractor de área",
-        "PRJ-3400-GEO-MCA-0061": "Raíz de CHG-02",
-    }
-    roles_por_cambio = {
-        "CHG-DEMO-03": {
-            "PRJ-0000-EST-CRD-0001": "Raíz estructural no ligada a capacidad",
-            "PRJ-0000-CIV-CRD-0001": "Raíz civil no ligada a capacidad",
-            "PRJ-3400-EST-ESP-0011": "Estructuras no afectadas por capacidad",
-            "PRJ-3400-CIV-ESP-0021": "Civil no afectado por capacidad",
-            "PRJ-3400-EST-MCA-0042": "Estructuras no afectadas por capacidad",
-            "PRJ-3400-CIV-MCA-0055": "Civil no afectado por capacidad",
-            "PRJ-3400-EST-PLA-0210": "Plano no afectado por capacidad",
-            "PRJ-3400-CIV-PLA-0231": "Plano no afectado por capacidad",
-            "PRJ-3400-EST-MTO-0301": "Cubicación no afectada por capacidad",
-            "PRJ-3400-PIP-ESP-0031": "Piping no afectado por capacidad",
-            "PRJ-3400-PIP-PLA-0245": "Piping no afectado por capacidad",
-            "PRJ-3400-MEC-DTS-0118": "Usa P-MEC-002 (potencia del agitador)",
-            "PRJ-0000-AMB-FIL-0003": "Distractor léxico",
-            "PRJ-3400-PRO-ESP-0005": "Define P-CAP-001 (capacidad de tratamiento)",
-            "PRJ-3500-EST-MCA-0080": "Distractor de área",
-            "PRJ-3400-GEO-MCA-0061": "Geotecnia no afectada por capacidad",
-        },
-    }
+    # ── ground_truth.csv ── (desde corpus/manifiesto.yaml)
+    with open(os.path.join(CORPUS_DIR, "manifiesto.yaml"), encoding="utf-8") as f:
+        manifiesto = yaml.safe_load(f)
+    roles = manifiesto["roles"]
+    cambios = manifiesto["cambios"]
+    numeros = [num for num, *_ in DOCS]
     with open(os.path.join(CORPUS_DIR, "ground_truth.csv"), "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["change_id", "doc_number", "estado_esperado", "rol", "ruta_esperada", "razon"])
-        for cambio, docs_est in estados.items():
-            roles_activos = roles_por_cambio.get(cambio, roles)
-            for num, _t, _a, _e, _tipo, _c, _r in DOCS:
-                w.writerow([cambio, num, docs_est[num], roles_activos[num],
-                            rutas[cambio].get(num, ""), razones[cambio].get(num, "")])
+        for cambio in sorted(cambios):
+            estados = cambios[cambio].get("estados", {})
+            rutas = cambios[cambio].get("rutas", {})
+            razones = cambios[cambio].get("razones", {})
+            roles_activos = cambios[cambio].get("roles", roles)
+            for num in numeros:
+                w.writerow([cambio, num, estados.get(num, "FUERA"), roles_activos.get(num, ""),
+                            rutas.get(num, ""), razones.get(num, "")])
 
     # ── cambios YAML ──
     cambios = {
@@ -796,6 +1101,62 @@ delta:
       valor_nuevo: "31.5 kW"
       direccion: disminuye
       magnitud_relativa: "-30%"
+  normas: []
+  entidades:
+    areas: ["3400"]
+
+alcance_declarado:
+  areas: ["3400"]
+  contratos: ["C-01"]
+  confianza_alcance: completo
+
+magnitud_cualitativa: media
+""",
+        "CHG-DEMO-04.yaml": """change_id: CHG-DEMO-04
+titulo: "Incremento de la demanda eléctrica del área de flotación"
+gatillo: cambio_de_alcance
+fecha_deteccion: 2026-08-12
+declarado_por: "Experto contrato C-01"
+
+delta:
+  parametros:
+    - codigo: P-ELE-001
+      nombre_local: "demanda eléctrica máxima"
+      valor_anterior: "10.200 kW"
+      valor_nuevo: "12.500 kW"
+      direccion: aumenta
+      magnitud_relativa: "+23%"
+  normas: []
+  entidades:
+    areas: ["3400"]
+
+alcance_declarado:
+  areas: ["3400"]
+  contratos: ["C-01"]
+  confianza_alcance: parcial
+
+magnitud_cualitativa: media
+""",
+        "CHG-DEMO-05.yaml": """change_id: CHG-DEMO-05
+titulo: "Ampliación del sistema de bombeo de pulpa de flotación"
+gatillo: cambio_de_alcance
+fecha_deteccion: 2026-08-14
+declarado_por: "Experto contrato C-01"
+
+delta:
+  parametros:
+    - codigo: P-HID-001
+      nombre_local: "caudal de bombeo"
+      valor_anterior: "260 L/s"
+      valor_nuevo: "320 L/s"
+      direccion: aumenta
+      magnitud_relativa: "+23%"
+    - codigo: P-HID-002
+      nombre_local: "altura de elevación"
+      valor_anterior: "26 m"
+      valor_nuevo: "32 m"
+      direccion: aumenta
+      magnitud_relativa: "+23%"
   normas: []
   entidades:
     areas: ["3400"]

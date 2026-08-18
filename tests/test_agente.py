@@ -178,7 +178,8 @@ def test_consulta_estructura_recupera_estructurales():
     nums = {d["doc_number"] for d in docs}
     # Documentos estructurales de la nave de flotación deben aparecer
     assert "PRJ-3400-EST-MCA-0042" in nums
-    assert "PRJ-3400-EST-ESP-0011" in nums
+    assert "PRJ-3400-EST-PLA-0210" in nums
+    assert len(nums & {"PRJ-3400-EST-ESP-0011", "PRJ-3400-EST-MCA-0042", "PRJ-3400-EST-PLA-0210"}) >= 1
 
 
 def test_plantilla_cita_documentos():

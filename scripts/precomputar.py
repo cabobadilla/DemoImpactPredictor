@@ -45,7 +45,11 @@ def precomputar_grafo() -> str:
 
 
 def precomputar_embeddings(usar_api: bool) -> str:
-    for change_id in ["CHG-DEMO-01", "CHG-DEMO-02", "CHG-DEMO-03"]:
+    cambios_dir = os.path.join(ROOT, "corpus", "cambios")
+    change_ids = sorted(
+        os.path.splitext(n)[0] for n in os.listdir(cambios_dir) if n.endswith(".yaml")
+    )
+    for change_id in change_ids:
         buscar_semantica_impl(change_id, top_k=8, usar_api=usar_api)
     info = _leer_cache_info()
     print(f"embeddings.db: {info['n']} vectores, modelo {info['modelo']}")
