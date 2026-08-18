@@ -1,0 +1,28 @@
+# Entorno de Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Secrets y configuración local
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Cachés y tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Logs
+*.log
+
+# IDE / SO
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
