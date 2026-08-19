@@ -34,10 +34,13 @@ La pregunta que la demo responde:
 - **UI Streamlit** como **recorrido guiado en 5 pasos (wizard)**, orientado al
   **gestor de proyecto** (rol fijo, no ingeniero), en `wizard.py`:
   1 · Verificar base (listado + desplegable para ver el contenido de cada
-  documento), 2 · Procesar corpus (diccionario → ingesta → grafo; la tabla del
-  diccionario **solo aparece tras generarla**; línea base precomputada como
-  respaldo discreto), 3 · Definir el cambio (5 propuestos o describirlo: el LLM
-  lo redacta y valida contra el catálogo), 4 · Análisis por capas (palabra clave
+documento), 2 · Procesar corpus (diccionario → ingesta → grafo; la tabla del
+   diccionario **solo aparece tras generarla**; línea base precomputada como
+   respaldo discreto; el grafo se abre en pantalla completa con zoom +/−/1:1,
+   rueda y arrastre vía `st.html` sobre el `st.graphviz_chart` nativo — el zoom
+   nativo de Streamlit viene desactivado en su frontend), 3 · Definir el cambio
+   (5 propuestos o describirlo: el LLM lo redacta y valida contra el catálogo),
+   4 · Análisis por capas (palabra clave
   → semántica → motor, **incremental y uno a uno** con racional), 5 · Aceptar ·
   documentar · próximos pasos (con LLM). **Evaluación incremental por capas de
   valor** (33% → 50% → 100%).

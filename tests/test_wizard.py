@@ -133,6 +133,21 @@ def test_paso2_diccionario_oculto_hasta_generar(at):
     assert at.dataframe, "la tabla del diccionario debe verse tras generarlo"
 
 
+def test_grafo_fullscreen_abre_dialog(at):
+    """El botón del paso 2 abre el diálogo (chart nativo + zoom st.html) sin errores."""
+    at.button(key="nav_1").click()
+    at.run()
+    at.button(key="btn_diccionario").click()
+    at.run()
+    at.button(key="btn_procesar").click()
+    at.run()
+    assert not at.exception
+    at.button(key="btn_grafo_fullscreen").click()
+    at.run()
+    assert not at.exception
+    assert at.button(key="btn_grafo_fullscreen").value, "el botón debe seguir existiendo"
+
+
 def test_analisis_incremental_paso4(at):
     at.button(key="nav_1").click()
     at.run()

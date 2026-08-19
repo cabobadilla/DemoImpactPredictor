@@ -33,6 +33,7 @@ from src.ui_common import (  # noqa: E402
     ESTADOS_EXPLICACION,
     TAXONOMIA,
     _extraccion_dicc,
+    _html_zoom_grafo,
     cargar_fichas,
     cargar_grafo,
     cargar_ground_truth,
@@ -114,6 +115,17 @@ def _query_cambio(cambio) -> str:
     nombres = [p.get("nombre_local", p.get("codigo", "")) for p in cambio.delta.get("parametros", [])]
     partes = [cambio.titulo] + nombres + cambio.normas_delta()
     return " ".join(p for p in partes if p)
+
+
+@st.dialog("Grafo de gobernanza — pantalla completa", width="large")
+def _abrir_grafo_fullscreen() -> None:
+    """Modal casi a pantalla completa con el grafo; botones de zoom +/−, reset y pan."""
+    st.caption(
+        "Usa los botones **+ / − / 1:1** para hacer zoom, la rueda del mouse también "
+        "funciona, y arrastra para navegar. Se conserva el layout original de graphviz."
+    )
+    st.graphviz_chart(dot_grafo(completo=True), use_container_width=True, height=800)
+    st.html(_html_zoom_grafo(), unsafe_allow_javascript=True)
 
 
 # ── Paso 1 · Verificar la base documental ────────────────────────────────
@@ -246,7 +258,14 @@ def paso_2_procesar_corpus() -> None:
         m2.metric("Parámetros", sum(1 for _, d in grafo.grafo.nodes(data=True) if d.get("tipo") == "parametro"))
         m3.metric("Normas", sum(1 for _, d in grafo.grafo.nodes(data=True) if d.get("tipo") == "norma"))
         m4.metric("Relaciones", grafo.grafo.number_of_edges())
-        st.graphviz_chart(dot_grafo(completo=True))
+        c_graf, c_zoom = st.columns([3, 1])
+        with c_graf:
+            st.graphviz_chart(dot_grafo(completo=True))
+        with c_zoom:
+            if st.button("🔍 Ver grafo en pantalla completa", key="btn_grafo_fullscreen",
+                         help="Abre el grafo en un modal grande; dentro puedes hacer zoom con la "
+                              "rueda del mouse y arrastrar para navegar."):
+                _abrir_grafo_fullscreen()
         leyenda_grafo()
 
         with st.expander("Auditoría de ingesta · ¿el diccionario ve todo lo que debería?"):

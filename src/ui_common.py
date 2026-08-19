@@ -227,6 +227,69 @@ def nombre_regla(regla_id: str, ev) -> str:
     return regla_id
 
 
+# ── Zoom sobre el grafo nativo (JS inline via st.html) ────────────────────
+def _html_zoom_grafo() -> str:
+    """HTML+JS que agrega botones de zoom +/−/1:1, rueda y pan sobre el SVG del
+    `st.graphviz_chart` nativo (mismo documento, sin iframe). Conserva el layout
+    original de graphviz; el zoom nativo de Streamlit viene desactivado.
+    """
+    return """<script>
+(function () {
+  var INTENTOS_MAX = 60, intentos = 0;
+  function chartLocal() {
+    var dialog = document.querySelector('[data-testid="stDialog"]');
+    var scope = dialog || document;
+    return scope.querySelector('[data-testid="stGraphVizChart"]');
+  }
+  function init() {
+    var chart = chartLocal();
+    if (!chart) { if (++intentos < INTENTOS_MAX) setTimeout(init, 120); return; }
+    var svg = chart.querySelector('svg');
+    if (!svg) { if (++intentos < INTENTOS_MAX) setTimeout(init, 120); return; }
+    if (svg.__zoomListo) return;
+    svg.__zoomListo = true;
+    chart.style.position = 'relative';
+    chart.style.overflow = 'hidden';
+    svg.style.transformOrigin = '0 0';
+    var escala = 1, tx = 0, ty = 0;
+    function aplicar() { svg.style.transform = 'translate(' + tx + 'px, ' + ty + 'px) scale(' + escala + ')'; }
+    function zoomCentrado(f) {
+      var r = chart.getBoundingClientRect();
+      var cx = r.width / 2, cy = r.height / 2;
+      var ne = Math.max(0.1, Math.min(8, escala * f));
+      var k = ne / escala;
+      tx = cx - (cx - tx) * k;
+      ty = cy - (cy - ty) * k;
+      escala = ne;
+      aplicar();
+    }
+    function reset() { escala = 1; tx = 0; ty = 0; aplicar(); }
+    var barra = document.createElement('div');
+    barra.style.cssText = 'position:absolute;top:8px;right:8px;z-index:30;display:flex;gap:6px;background:rgba(255,255,255,.92);padding:6px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.2);';
+    [['+', 'Acercar', function () { zoomCentrado(1.25); }],
+     ['-', 'Alejar', function () { zoomCentrado(0.8); }],
+     ['1:1', 'Restablecer', reset]].forEach(function (b) {
+      var btn = document.createElement('button');
+      btn.textContent = b[0];
+      btn.title = b[1];
+      btn.style.cssText = 'width:32px;height:32px;border:1px solid #ccc;border-radius:6px;background:#fff;font-size:16px;cursor:pointer;';
+      btn.onclick = b[2];
+      barra.appendChild(btn);
+    });
+    chart.appendChild(barra);
+    chart.addEventListener('wheel', function (e) { e.preventDefault(); zoomCentrado(e.deltaY < 0 ? 1.1 : 0.9); }, { passive: false });
+    var arrastre = false, ix = 0, iy = 0;
+    chart.addEventListener('mousedown', function (e) { if (e.target.closest('button')) return; arrastre = true; ix = e.clientX - tx; iy = e.clientY - ty; svg.style.cursor = 'grabbing'; });
+    window.addEventListener('mousemove', function (e) { if (!arrastre) return; tx = e.clientX - ix; ty = e.clientY - iy; aplicar(); });
+    window.addEventListener('mouseup', function () { arrastre = false; svg.style.cursor = 'grab'; });
+    svg.style.cursor = 'grab';
+    aplicar();
+  }
+  setTimeout(init, 60);
+})();
+</script>"""
+
+
 # ── Grafo en DOT ─────────────────────────────────────────────────────────
 def dot_grafo(completo: bool = True) -> str:
     """Genera el DOT del grafo de gobernanza.
